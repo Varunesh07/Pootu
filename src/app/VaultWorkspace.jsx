@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ENTRY_TYPES,
   ENTRY_TYPE_LABELS,
@@ -37,6 +37,7 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
     lockVault,
     preferences,
     toggleTheme,
+    clearClipboard,
     showToast,
   } = useSession();
 
@@ -53,6 +54,41 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
   const [entryToDelete, setEntryToDelete] = useState(null);
 
   const searchInputRef = useRef(null);
+  const addMenuRef = useRef(null);
+
+  // Desktop keyboard shortcuts: Ctrl+F focus search, Ctrl+L lock vault, Esc close dropdown
+  useEffect(() => {
+    function onKeyDown(e) {
+      const mod = e.ctrlKey || e.metaKey;
+      if (mod && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        setActiveView('vault');
+        setTimeout(() => {
+          searchInputRef.current?.focus();
+          searchInputRef.current?.select();
+        }, 0);
+      } else if (mod && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        lockVault(null);
+      } else if (e.key === 'Escape' && addMenuOpen) {
+        e.preventDefault();
+        setAddMenuOpen(false);
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lockVault, addMenuOpen]);
+
+  useEffect(() => {
+    if (!addMenuOpen) return undefined;
+    function onPointerDown(e) {
+      if (addMenuRef.current && !addMenuRef.current.contains(e.target)) {
+        setAddMenuOpen(false);
+      }
+    }
+    window.addEventListener('pointerdown', onPointerDown);
+    return () => window.removeEventListener('pointerdown', onPointerDown);
+  }, [addMenuOpen]);
 
   const collections = useMemo(() => (payload ? listCollections(payload) : []), [payload]);
   const collectionMap = useMemo(() => {
@@ -237,6 +273,14 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
           <button
             type="button"
             className="btn btn-ghost btn-sm"
+            onClick={() => clearClipboard()}
+            title="Clear system clipboard"
+          >
+            Clear clipboard
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
             onClick={() => setGenOpen(true)}
             title="Open password generator"
           >
@@ -276,7 +320,7 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
       <div className="workspace">
         {/* Sidebar */}
         <aside className="sidebar" aria-label="Vault navigation">
-          <div style={{ marginBottom: 14, position: 'relative' }}>
+          <div ref={addMenuRef} style={{ marginBottom: 14, position: 'relative' }}>
             <button
               type="button"
               className="btn btn-primary btn-full btn-sm"

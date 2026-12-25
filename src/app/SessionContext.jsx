@@ -3,6 +3,7 @@ import { createDefaultPreferences } from '../core/models.js';
 import { getSafeErrorMessage } from '../core/errors.js';
 import { getPlatformAdapter } from '../platform/index.js';
 import { VaultEngine } from '../vault/vaultEngine.js';
+import { ACTIVITY_EVENTS, createAutoLockController } from './autoLock.js';
 
 const SessionContext = createContext(null);
 
@@ -217,6 +218,37 @@ export function SessionProvider({ children }) {
   }, []);
 
   const isAutoLockSuppressed = useCallback(() => dialogSuppressionRef.current > 0, []);
+
+  // Configurable inactivity auto-lock while unlocked (suppressed while native dialogs are open)
+  const autoLockRef = useRef(null);
+  useEffect(() => {
+    if (status !== 'unlocked') {
+      autoLockRef.current?.stop();
+      autoLockRef.current = null;
+      return undefined;
+    }
+
+    const controller = createAutoLockController({
+      timeoutMinutes: preferences.autoLockMinutes,
+      onLock: () => lockVault('inactivity'),
+      isSuppressed: isAutoLockSuppressed,
+    });
+    autoLockRef.current = controller;
+    controller.start();
+
+    const handleActivity = () => controller.recordActivity();
+    for (const evtName of ACTIVITY_EVENTS) {
+      window.addEventListener(evtName, handleActivity, { passive: true });
+    }
+
+    return () => {
+      controller.stop();
+      autoLockRef.current = null;
+      for (const evtName of ACTIVITY_EVENTS) {
+        window.removeEventListener(evtName, handleActivity);
+      }
+    };
+  }, [status, preferences.autoLockMinutes, isAutoLockSuppressed, lockVault]);
 
   const value = useMemo(
     () => ({

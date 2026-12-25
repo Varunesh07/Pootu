@@ -27,5 +27,36 @@
     "electron-builder": "^26.0.12",
     "vite": "^6.3.5",
     "vitest": "^3.2.4"
+  },
+  "build": {
+    "appId": "com.pootu.vault",
+    "productName": "Pootu",
+    "copyright": "Personal offline-first vault",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json",
+      "!spikes/**/*",
+      "!tests/**/*",
+      "!docs/**/*",
+      "!scripts/**/*"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "signExecutable": false
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-Portable.exe"
+    }
   }
 }

@@ -107,8 +107,19 @@ function sanitizeDialogFilters(filters) {
   return safe;
 }
 
+function assertTrustedSender(event) {
+  if (!mainWindow || event.sender !== mainWindow.webContents) {
+    throw new Error('UNTRUSTED_IPC_SENDER');
+  }
+  const url = event.senderFrame?.url || '';
+  if (url && !url.startsWith('file://')) {
+    throw new Error('UNTRUSTED_IPC_ORIGIN');
+  }
+}
+
 function registerIpcHandlers() {
-  ipcMain.handle('vault:getInfo', () => {
+  ipcMain.handle('vault:getInfo', (event) => {
+    assertTrustedSender(event);
     const p = getAppPaths();
     return {
       platform: 'electron',
@@ -118,7 +129,8 @@ function registerIpcHandlers() {
     };
   });
 
-  ipcMain.handle('vault:load', () => {
+  ipcMain.handle('vault:load', (event) => {
+    assertTrustedSender(event);
     const p = getAppPaths();
     if (!fs.existsSync(p.vault)) return null;
     const stat = fs.statSync(p.vault);
@@ -129,14 +141,16 @@ function registerIpcHandlers() {
     return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
   });
 
-  ipcMain.handle('vault:save', (_event, bytes) => {
+  ipcMain.handle('vault:save', (event, bytes) => {
+    assertTrustedSender(event);
     if (!isUint8Array(bytes) || bytes.length === 0 || bytes.length > MAX_VAULT_BYTES) {
       throw new Error('INVALID_VAULT_BYTES');
     }
     return writeAtomicVerified(getAppPaths(), bytes);
   });
 
-  ipcMain.handle('files:open', async (_event, options) => {
+  ipcMain.handle('files:open', async (event, options) => {
+    assertTrustedSender(event);
     const opts = options && typeof options === 'object' ? options : {};
     const title = typeof opts.title === 'string' ? opts.title.slice(0, 120) : 'Open File';
     const filters = sanitizeDialogFilters(opts.filters);
@@ -170,7 +184,8 @@ function registerIpcHandlers() {
     };
   });
 
-  ipcMain.handle('files:save', async (_event, options) => {
+  ipcMain.handle('files:save', async (event, options) => {
+    assertTrustedSender(event);
     if (!options || typeof options !== 'object') {
       throw new Error('INVALID_INPUT');
     }
@@ -205,7 +220,8 @@ function registerIpcHandlers() {
     };
   });
 
-  ipcMain.handle('clipboard:write', (_event, text) => {
+  ipcMain.handle('clipboard:write', (event, text) => {
+    assertTrustedSender(event);
     if (typeof text !== 'string') {
       throw new Error('INVALID_INPUT');
     }
@@ -216,12 +232,14 @@ function registerIpcHandlers() {
     return { ok: true };
   });
 
-  ipcMain.handle('clipboard:clear', () => {
+  ipcMain.handle('clipboard:clear', (event) => {
+    assertTrustedSender(event);
     clipboard.clear();
     return { ok: true };
   });
 
-  ipcMain.handle('prefs:load', () => {
+  ipcMain.handle('prefs:load', (event) => {
+    assertTrustedSender(event);
     const p = getAppPaths();
     if (!fs.existsSync(p.prefs)) {
       return sanitizePrefs(null);
@@ -235,7 +253,8 @@ function registerIpcHandlers() {
     }
   });
 
-  ipcMain.handle('prefs:save', (_event, rawPrefs) => {
+  ipcMain.handle('prefs:save', (event, rawPrefs) => {
+    assertTrustedSender(event);
     const p = getAppPaths();
     const safe = sanitizePrefs(rawPrefs);
     fs.mkdirSync(p.dir, { recursive: true });
@@ -263,9 +282,12 @@ function createWindow() {
     },
   });
 
-  // Block popups and external/unexpected navigation
+  // Block popups, webviews, and external/unexpected navigation
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   mainWindow.webContents.on('will-navigate', (event) => {
+    event.preventDefault();
+  });
+  mainWindow.webContents.on('will-attach-webview', (event) => {
     event.preventDefault();
   });
 
