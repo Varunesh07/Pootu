@@ -6,8 +6,9 @@ Read this file together with [REMOTE_HANDOFF.md](./REMOTE_HANDOFF.md), [POOTU_PR
 
 **Pootu (பூட்டு)** is a lightweight, **personal, offline-first** password and developer secrets vault.
 
-- **v1.0 target:** **Windows desktop application only** (packaged as a portable `x64` `.exe`).
-- **Android support:** Deferred to a future release. Existing Phase 0 Android spike under `spikes/phase0/` is preserved for reference only.
+- **Windows v1.0 (COMPLETE — frozen baseline on `main`):** Portable `x64` `.exe` (`Pootu-1.0.0-Portable.exe`), Electron `37.10.3`. Do **not** redesign or unnecessarily modify completed Windows code (`electron/*`, `scripts/build-win.ps1`) or upgrade existing Windows dependencies.
+- **Android v2.0 (IN PLANNING — work on branch `development/android-v2`):** Capacitor 7 native Android app targeting Vivo V40. Read [ANDROID_REMOTE_HANDOFF.md](./ANDROID_REMOTE_HANDOFF.md) and `docs/android/*.md` before starting any Android task.
+- **Single repo coexistence:** Both platforms share `src/core/`, `src/vault/`, `src/features/`, and the exact `.pootu` v1 format. Keep platform code strictly isolated behind `src/platform/` (`electronAdapter.js` vs `capacitorAdapter.js`).
 - **No backend, cloud infrastructure, database server, user accounts, telemetry, or AI.**
 - **Core features `F01`–`F11` must all be preserved:**
   - `F01` Create and unlock vault (master password, irreversible-loss warning)
@@ -26,10 +27,11 @@ Read this file together with [REMOTE_HANDOFF.md](./REMOTE_HANDOFF.md), [POOTU_PR
 
 - **UI & shared logic:** React `19.x` + **JavaScript (`.js`/`.jsx`)** + Vite `6.x`
 - **Testing:** Vitest
-- **Desktop shell:** Electron `37.x` + `electron-builder` `26.x` (`portable x64`)
+- **Desktop shell (Windows v1.0, frozen):** Electron `37.x` + `electron-builder` `26.x` (`portable x64`)
+- **Mobile shell (Android v2.0 on `development/android-v2`):** Capacitor `7.x` (`capacitor.config.json`, `minSdkVersion = 24`, `targetSdkVersion = 35`) + minimal local Java plugins (`PootuFilesPlugin`, `PootuClipboardPlugin`, `PootuBiometricPlugin` with AndroidX `BiometricPrompt` + `AndroidKeyStore`)
+- **Electron/Capacitor coexistence:** Place `@capacitor/cli` and `@capacitor/android` in `devDependencies` and exclude `"!node_modules/@capacitor/**/*"` in `package.json` `build.files` so Windows packaging never scans/bundles Capacitor.
 - **Crypto:** `@noble/hashes` `2.x` (Argon2id in ES module Web Worker) + `@noble/ciphers` `2.x` (XChaCha20-Poly1305)
-- **Storage:** Single versioned encrypted `.pootu` binary file (no SQLite, no backend)
-- **Do NOT install Capacitor** into the production root `package.json` for v1.0.
+- **Storage:** Single versioned encrypted `.pootu` binary file (no SQLite, no backend) — identical across Windows and Android
 - **Prefer JavaScript (`.js`/`.jsx`)** with concise JSDoc comments where helpful — do **not** introduce TypeScript.
 
 ## 3. Architecture & Coding Conventions
@@ -91,17 +93,19 @@ spikes/phase0/ # Historical Phase 0 spike — DO NOT import from or modify unles
 
 ## 7. Phase Execution & Git Commit Conventions
 
-- Execute **Phases 1, 2, 3, and 4 sequentially** (in the remote session). **Do NOT execute Phase 5** (reserved for local Windows validation & final `.exe` packaging).
+- **Windows v1.0 (`main`):** Phases 0–5 complete and frozen at baseline `dc117f7` (+ Android planning docs). Do **not** push Android feature commits directly to `main`.
+- **Android v2.0 (`development/android-v2`):** Execute Phases **A1–A4** sequentially in the remote session on branch `development/android-v2`. **Do NOT execute Phase A5** (reserved for local Windows JDK/SDK APK build, Vivo V40 testing, release keystore signing, and Windows regression check).
 - After **each** phase:
   1. Run `npm test` and `npm run build` and fix issues.
   2. Verify every acceptance criterion for that phase.
   3. Update `PROJECT_PROGRESS.md`.
-  4. Write `docs/reports/PHASE_<NUMBER>_REPORT.md` (actual test results, files changed, blockers, pending Windows checks).
-  5. Make a clean commit: `feat(phase-N): <concise summary>` (plus `docs(phase-N): ...` if split).
-- Push commits to `origin/main` when done with Phase 4 so the user can pull locally for Phase 5.
-- Never force-push or rewrite history.
+  4. Write the phase report (`docs/reports/ANDROID_REMOTE_REPORT.md` after A4).
+  5. Make a clean commit: `feat(android-aN): <concise summary>`.
+- Push commits to `origin/development/android-v2` when done with Phase A4.
+- Never force-push, rewrite history, or publish GitHub releases/tags without explicit user approval.
 
 ## 8. Restrictions & Deferred Functionality
 
-- **Deferred:** Android app & Capacitor integration, Android background lock, master-password change UI, automatic clipboard clearing.
-- **Strictly forbidden:** custom cryptographic algorithms, backend servers, cloud sync, database servers, user accounts, telemetry, AI integration, committing real `.env`/`.pootu`/keystores/`node_modules`/`dist`/`release`, modifying `spikes/phase0/` unless requested.
+- **Android v2.0 security non-negotiables:** `android:allowBackup="false"`, `FLAG_SECURE`, `EXTRA_IS_SENSITIVE`, `BIOMETRIC_STRONG` + `AndroidKeyStore` (`CryptoObject`, `setInvalidatedByBiometricEnrollment(true)`), never store plaintext master password, always fall back cleanly to master password, suppress background lock during active SAF/share/biometric dialogs, never hardcode local `D:\` paths in Gradle/source files.
+- **Deferred:** Master-password change UI, automatic background clipboard clearing on Android (manual clear retained), cloud/LAN sync, autofill, SSH agent integration.
+- **Strictly forbidden:** custom cryptographic algorithms, backend servers, cloud sync, database servers, user accounts, telemetry, AI integration, committing `.exe`/`.apk`/keystores/real `.env`/personal `.pootu` vaults/`node_modules`/`dist`/`release`, modifying `spikes/phase0/` unless requested.
