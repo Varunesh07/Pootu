@@ -519,6 +519,50 @@ export class VaultEngine {
   }
 
   /**
+   * Transiently decode the active session password for a sensitive native operation
+   * (such as encrypting it into AndroidKeyStore behind BiometricPrompt.CryptoObject).
+   * Strictly unavailable while locked; zeroes the decoded byte buffer immediately after.
+   * @template T
+   * @param {(password: string) => Promise<T>} fn
+   * @returns {Promise<T>}
+   */
+  async withSessionPassword(fn) {
+    if (!this.isUnlocked() || !this._passwordBytes) {
+      throw new PootuError(ERROR_CODES.VAULT_LOCKED);
+    }
+    const copy = this._passwordBytes.slice();
+    try {
+      const pw = new TextDecoder('utf-8', { fatal: true }).decode(copy);
+      return await fn(pw);
+    } finally {
+      copy.fill(0);
+    }
+  }
+
+  /**
+   * Check whether the supplied password matches the currently unlocked session password
+   * without exposing the password string.
+   * @param {string} candidatePassword
+   * @returns {boolean}
+   */
+  matchesSessionPassword(candidatePassword) {
+    if (!this.isUnlocked() || !this._passwordBytes || typeof candidatePassword !== 'string') {
+      return false;
+    }
+    const candidate = new TextEncoder().encode(candidatePassword);
+    try {
+      if (candidate.length !== this._passwordBytes.length) return false;
+      let diff = 0;
+      for (let i = 0; i < candidate.length; i += 1) {
+        diff |= candidate[i] ^ this._passwordBytes[i];
+      }
+      return diff === 0;
+    } finally {
+      candidate.fill(0);
+    }
+  }
+
+  /**
    * Best-effort wipe of secret buffers and decrypted payload state.
    */
   lock() {
@@ -537,6 +581,5 @@ export class VaultEngine {
     this._payload = null;
     this._activeBytes = null;
     this._unlocked = false;
-    this._sessionEpoch = 0;
   }
 }

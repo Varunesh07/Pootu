@@ -94,7 +94,7 @@ export function RestoreConfirmDialog({ open, fileName, candidateBytes, envelopeI
           return;
         }
       }
-      await commitBackupRestore(candidateBytes, password);
+      await commitBackupRestore(candidateBytes, password, validated.comparison);
       setPassword('');
       setValidated(null);
       onClose?.();

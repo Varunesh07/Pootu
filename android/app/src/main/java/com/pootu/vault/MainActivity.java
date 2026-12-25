@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
         // Register local Capacitor plugins before super.onCreate()
         registerPlugin(PootuFilesPlugin.class);
         registerPlugin(PootuClipboardPlugin.class);
+        registerPlugin(PootuBiometricPlugin.class);
 
         super.onCreate(savedInstanceState);
 
