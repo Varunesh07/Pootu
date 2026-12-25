@@ -1,0 +1,31 @@
+{
+  "name": "pootu",
+  "version": "1.0.0",
+  "description": "Pootu (பூட்டு) — Personal offline-first password and developer secrets vault for Windows",
+  "private": true,
+  "type": "module",
+  "main": "electron/main.cjs",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "electron:dev": "vite build && electron .",
+    "build:win": "vite build && electron-builder --win portable --x64"
+  },
+  "dependencies": {
+    "@noble/ciphers": "^2.1.1",
+    "@noble/hashes": "^2.0.1",
+    "react": "^19.1.1",
+    "react-dom": "^19.1.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.7.0",
+    "electron": "^37.4.0",
+    "electron-builder": "^26.0.12",
+    "vite": "^6.3.5",
+    "vitest": "^3.2.4"
+  }
+}

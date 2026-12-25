@@ -1,6 +1,6 @@
 # Pootu — Project Progress
 
-**Current Status:** Phase 0 COMPLETE — Pivoted to **Windows-Only v1.0**; Ready for Remote Agent (Phases 1–4)  
+**Current Status:** Phase 1 COMPLETE — Executing Phase 2 (Remote Agent)  
 **Last Updated:** 2026-12-25
 
 ## Scope Decision (Updated 2026-12-25)
@@ -15,9 +15,9 @@
 
 | Phase | Title | Execution | Status | Report |
 |---|---|---|---|---|
-| 0 | Toolchain Setup & Feasibility Gate | Local (Windows) | **COMPLETE** *(Android spike runtime deferred with Android)* | [PHASE_0_REPORT.md](file:///d:/Pootu/docs/reports/PHASE_0_REPORT.md) |
-| 1 | App Foundation, Vault Engine, Auth, Encrypted Persistence & UI Shell | Remote Agent | **NOT STARTED** | — |
-| 2 | Credential Management (5 Types), Collections, Search & Password Gen | Remote Agent | **NOT STARTED** | — |
+| 0 | Toolchain Setup & Feasibility Gate | Local (Windows) | **COMPLETE** *(Android spike runtime deferred with Android)* | [PHASE_0_REPORT.md](./docs/reports/PHASE_0_REPORT.md) |
+| 1 | App Foundation, Vault Engine, Auth, Encrypted Persistence & UI Shell | Remote Agent | **COMPLETE** | [PHASE_1_REPORT.md](./docs/reports/PHASE_1_REPORT.md) |
+| 2 | Credential Management (5 Types), Collections, Search & Password Gen | Remote Agent | **IN PROGRESS** | — |
 | 3 | `.env` Management (Verbatim I/O), Encrypted Backup & Restore | Remote Agent | **NOT STARTED** | — |
 | 4 | Windows Integration, Auto-Lock, Clipboard Management & UI Polish | Remote Agent | **NOT STARTED** | — |
 | 5 | Local Windows Runtime Validation, E2E Testing & Portable EXE Release | Local (Windows) | **NOT STARTED** | — |
