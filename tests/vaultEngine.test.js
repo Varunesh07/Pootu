@@ -138,4 +138,43 @@ describe('vaultEngine encryption, tamper resistance & lifecycle', () => {
     expect(reopened.payload.revision).toBe(4);
     expect(reopened.payload.entries.length).toBe(3);
   });
+
+  it('does not re-populate state if lock() is called during an in-flight save()', async () => {
+    let releaseWrite;
+    const gate = new Promise((resolve) => {
+      releaseWrite = resolve;
+    });
+    const baseStorage = createMemoryVaultStorage();
+    const slowStorage = {
+      ...baseStorage,
+      async writeVault(bytes) {
+        if (await baseStorage.hasVault()) {
+          await gate;
+        }
+        return baseStorage.writeVault(bytes);
+      },
+    };
+    const engine = new VaultEngine({ storage: slowStorage, kdfParams: FAST_KDF, useWorker: false });
+    await engine.create(DUMMY_PASSWORD, DUMMY_PASSWORD);
+
+    const savePromise = engine.save((v) => ({
+      ...v,
+      entries: [
+        ...v.entries,
+        createEntry({ type: 'secureNote', title: 'In-flight note', fields: { text: 'DUMMY_RACE_SECRET' } }),
+      ],
+    }));
+
+    await new Promise((r) => setTimeout(r, 80));
+    engine.lock();
+    releaseWrite();
+
+    await expect(savePromise).rejects.toThrowError(
+      expect.objectContaining({ code: ERROR_CODES.VAULT_LOCKED })
+    );
+    expect(engine.isUnlocked()).toBe(false);
+    expect(() => engine.getPayload()).toThrowError(
+      expect.objectContaining({ code: ERROR_CODES.VAULT_LOCKED })
+    );
+  });
 });

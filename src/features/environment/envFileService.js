@@ -7,7 +7,7 @@
 import { ERROR_CODES, PootuError } from '../../core/errors.js';
 import { LIMITS } from '../../core/validation.js';
 
-const utf8Decoder = new TextDecoder('utf-8', { fatal: true });
+const utf8Decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 const utf8Encoder = new TextEncoder();
 
 export const ENV_FILE_FILTERS = Object.freeze([

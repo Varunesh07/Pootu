@@ -42,6 +42,14 @@ function createWorkerDeriver() {
   if (typeof Worker === 'undefined') return null;
   let worker = null;
   let seq = 0;
+  const pending = new Map();
+
+  function rejectAllPending(err) {
+    for (const entry of pending.values()) {
+      entry.reject(err);
+    }
+    pending.clear();
+  }
 
   function terminate() {
     if (worker) {
@@ -52,6 +60,7 @@ function createWorkerDeriver() {
       }
       worker = null;
     }
+    rejectAllPending(new PootuError(ERROR_CODES.VAULT_LOCKED, 'Operation canceled because vault was locked.'));
   }
 
   function derive(passwordBytes, saltBytes, params) {
@@ -61,19 +70,24 @@ function createWorkerDeriver() {
           worker = new Worker(new URL('./kdf.worker.js', import.meta.url), { type: 'module' });
         }
         const id = ++seq;
+        pending.set(id, { resolve, reject });
         const onMsg = (ev) => {
           if (ev.data?.id !== id) return;
-          worker.removeEventListener('message', onMsg);
-          worker.removeEventListener('error', onErr);
+          worker?.removeEventListener('message', onMsg);
+          worker?.removeEventListener('error', onErr);
+          const waiter = pending.get(id);
+          pending.delete(id);
+          if (!waiter) return;
           if (ev.data.ok) {
-            resolve({ key: new Uint8Array(ev.data.key), elapsedMs: ev.data.elapsedMs });
+            waiter.resolve({ key: new Uint8Array(ev.data.key), elapsedMs: ev.data.elapsedMs });
           } else {
-            reject(new PootuError(ERROR_CODES.KDF_FAILED, ev.data.error || 'KDF worker failed.'));
+            waiter.reject(new PootuError(ERROR_CODES.KDF_FAILED, ev.data.error || 'KDF worker failed.'));
           }
         };
         const onErr = () => {
-          worker.removeEventListener('message', onMsg);
-          worker.removeEventListener('error', onErr);
+          worker?.removeEventListener('message', onMsg);
+          worker?.removeEventListener('error', onErr);
+          pending.delete(id);
           terminate();
           reject(new PootuError(ERROR_CODES.KDF_FAILED, 'KDF worker encountered an error.'));
         };
@@ -249,6 +263,7 @@ export class VaultEngine {
     /** @type {Uint8Array|null} */
     this._activeBytes = null;
     this._unlocked = false;
+    this._sessionEpoch = 0;
   }
 
   /** @returns {boolean} */
@@ -309,12 +324,19 @@ export class VaultEngine {
    */
   async create(password, confirmation) {
     validateMasterPassword(password, confirmation);
+    const startEpoch = this._sessionEpoch;
     return this._mutex(async () => {
       const payload = createEmptyVault();
       const pwBytes = new TextEncoder().encode(password);
       try {
         const { bytes, kdfMs } = await encryptVault(payload, pwBytes, this._kdfParams, this._useWorker);
+        if (this._sessionEpoch !== startEpoch) {
+          throw new PootuError(ERROR_CODES.VAULT_LOCKED);
+        }
         await this._storage.writeVault(bytes);
+        if (this._sessionEpoch !== startEpoch) {
+          throw new PootuError(ERROR_CODES.VAULT_LOCKED);
+        }
         this._clearSessionBuffers();
         this._passwordBytes = pwBytes.slice();
         this._payload = clonePayload(payload);
@@ -336,6 +358,7 @@ export class VaultEngine {
     if (typeof password !== 'string' || password.length === 0) {
       throw new PootuError(ERROR_CODES.DECRYPTION_FAILED);
     }
+    const startEpoch = this._sessionEpoch;
     return this._mutex(async () => {
       const bytes = await this._storage.readVault();
       if (!bytes) {
@@ -344,6 +367,9 @@ export class VaultEngine {
       const pwBytes = new TextEncoder().encode(password);
       try {
         const { payload, kdfMs } = await decryptVault(bytes, pwBytes, this._useWorker);
+        if (this._sessionEpoch !== startEpoch) {
+          throw new PootuError(ERROR_CODES.VAULT_LOCKED);
+        }
         this._clearSessionBuffers();
         this._passwordBytes = pwBytes.slice();
         this._payload = clonePayload(payload);
@@ -363,8 +389,9 @@ export class VaultEngine {
    * @returns {Promise<{ payload: import('../core/models.js').VaultPayload, kdfMs: number }>}
    */
   async save(nextOrUpdater) {
+    const startEpoch = this._sessionEpoch;
     return this._mutex(async () => {
-      if (!this.isUnlocked()) {
+      if (!this.isUnlocked() || this._sessionEpoch !== startEpoch) {
         throw new PootuError(ERROR_CODES.VAULT_LOCKED);
       }
       const base = clonePayload(this._payload);
@@ -383,7 +410,13 @@ export class VaultEngine {
         this._kdfParams,
         this._useWorker
       );
+      if (!this.isUnlocked() || this._sessionEpoch !== startEpoch) {
+        throw new PootuError(ERROR_CODES.VAULT_LOCKED);
+      }
       await this._storage.writeVault(bytes);
+      if (!this.isUnlocked() || this._sessionEpoch !== startEpoch) {
+        throw new PootuError(ERROR_CODES.VAULT_LOCKED);
+      }
 
       this._payload = clonePayload(next);
       this._activeBytes = bytes.slice();
@@ -460,12 +493,19 @@ export class VaultEngine {
    * @returns {Promise<{ payload: import('../core/models.js').VaultPayload }>}
    */
   async commitRestore(candidateBytes, backupPassword) {
+    const startEpoch = this._sessionEpoch;
     return this._mutex(async () => {
       // Re-verify bytes & password immediately prior to replacement
       const pwBytes = new TextEncoder().encode(backupPassword);
       try {
         const { payload } = await decryptVault(candidateBytes, pwBytes, this._useWorker);
+        if (this._sessionEpoch !== startEpoch) {
+          throw new PootuError(ERROR_CODES.VAULT_LOCKED);
+        }
         await this._storage.writeVault(candidateBytes);
+        if (this._sessionEpoch !== startEpoch) {
+          throw new PootuError(ERROR_CODES.VAULT_LOCKED);
+        }
         this._clearSessionBuffers();
         this._passwordBytes = pwBytes.slice();
         this._payload = clonePayload(payload);
@@ -482,6 +522,7 @@ export class VaultEngine {
    * Best-effort wipe of secret buffers and decrypted payload state.
    */
   lock() {
+    this._sessionEpoch += 1;
     this._clearSessionBuffers();
     if (workerDeriver && this._useWorker) {
       workerDeriver.terminate();
@@ -496,5 +537,6 @@ export class VaultEngine {
     this._payload = null;
     this._activeBytes = null;
     this._unlocked = false;
+    this._sessionEpoch = 0;
   }
 }

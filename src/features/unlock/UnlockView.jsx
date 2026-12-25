@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useSession } from '../../app/SessionContext.jsx';
+import { BrandMark } from '../../components/BrandMark.jsx';
 
 export function UnlockView() {
   const { unlockVault, busy, lockReason, preferences, toggleTheme, storageInfo } = useSession();
@@ -27,7 +28,7 @@ export function UnlockView() {
     <div className="auth-shell">
       <header className="auth-topbar">
         <div className="auth-brand">
-          <span className="auth-brand-mark" aria-hidden="true">ப</span>
+          <BrandMark />
           <span>Pootu</span>
         </div>
         <button
@@ -96,7 +97,7 @@ export function UnlockView() {
           </form>
 
           {storageInfo?.vaultPath && (
-            <p className="auth-footer-note mono" title={storageInfo.vaultPath} style={{ wordBreak: 'break-all' }}>
+            <p className="auth-footer-note mono" title={storageInfo.vaultPath} style={{ overflowWrap: 'anywhere', wordBreak: 'normal', fontSize: 11.5 }}>
               {storageInfo.vaultPath}
             </p>
           )}

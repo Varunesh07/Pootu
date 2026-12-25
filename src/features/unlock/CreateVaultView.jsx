@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { evaluatePasswordStrength, LIMITS } from '../../core/validation.js';
 import { useSession } from '../../app/SessionContext.jsx';
+import { BrandMark } from '../../components/BrandMark.jsx';
 
 export function CreateVaultView() {
   const { createVault, busy, preferences, toggleTheme } = useSession();
@@ -40,7 +41,7 @@ export function CreateVaultView() {
     <div className="auth-shell">
       <header className="auth-topbar">
         <div className="auth-brand">
-          <span className="auth-brand-mark" aria-hidden="true">ப</span>
+          <BrandMark />
           <span>Pootu</span>
         </div>
         <button

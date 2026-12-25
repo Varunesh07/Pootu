@@ -24,6 +24,7 @@ export function SessionProvider({ children }) {
   const [toast, setToast] = useState(null);
   const toastTimerRef = useRef(null);
   const dialogSuppressionRef = useRef(0);
+  const sessionEpochRef = useRef(0);
 
   const showToast = useCallback((message, tone = 'default') => {
     if (toastTimerRef.current) {
@@ -85,9 +86,13 @@ export function SessionProvider({ children }) {
 
   const createVault = useCallback(
     async (password, confirmation) => {
+      const startEpoch = sessionEpochRef.current;
       setBusy(true);
       try {
         const { payload: created } = await engineRef.current.create(password, confirmation);
+        if (sessionEpochRef.current !== startEpoch) {
+          return { ok: false, error: 'Vault was locked.' };
+        }
         setPayload(created);
         setLockReason(null);
         setStatus('unlocked');
@@ -105,9 +110,13 @@ export function SessionProvider({ children }) {
 
   const unlockVault = useCallback(
     async (password) => {
+      const startEpoch = sessionEpochRef.current;
       setBusy(true);
       try {
         const { payload: decrypted } = await engineRef.current.unlock(password);
+        if (sessionEpochRef.current !== startEpoch) {
+          return { ok: false, error: 'Vault was locked.' };
+        }
         setPayload(decrypted);
         setLockReason(null);
         setStatus('unlocked');
@@ -124,6 +133,7 @@ export function SessionProvider({ children }) {
 
   const lockVault = useCallback(
     (reason = null) => {
+      sessionEpochRef.current += 1;
       engineRef.current.lock();
       setPayload(null);
       setLockReason(reason);
@@ -134,9 +144,12 @@ export function SessionProvider({ children }) {
 
   const saveVault = useCallback(
     async (updater) => {
+      const startEpoch = sessionEpochRef.current;
       const { payload: next } = await engineRef.current.save(updater);
-      setPayload(next);
-      await refreshStorageInfo();
+      if (sessionEpochRef.current === startEpoch) {
+        setPayload(next);
+        await refreshStorageInfo();
+      }
       return next;
     },
     [refreshStorageInfo]
@@ -152,9 +165,13 @@ export function SessionProvider({ children }) {
 
   const commitBackupRestore = useCallback(
     async (bytes, backupPassword) => {
+      const startEpoch = sessionEpochRef.current;
       setBusy(true);
       try {
         const { payload: restored } = await engineRef.current.commitRestore(bytes, backupPassword);
+        if (sessionEpochRef.current !== startEpoch) {
+          throw new Error('VAULT_LOCKED');
+        }
         setPayload(restored);
         setLockReason(null);
         setStatus('unlocked');

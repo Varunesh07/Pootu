@@ -49,7 +49,12 @@ function writeAtomicVerified(paths, bytes) {
 
   const fd = fs.openSync(paths.tmp, 'w');
   try {
-    fs.writeSync(fd, buf, 0, buf.length, 0);
+    let written = 0;
+    while (written < buf.length) {
+      const n = fs.writeSync(fd, buf, written, buf.length - written, written);
+      if (n <= 0) throw new Error('PARTIAL_WRITE');
+      written += n;
+    }
     fs.fsyncSync(fd);
   } catch (err) {
     try { fs.unlinkSync(paths.tmp); } catch {}
@@ -84,7 +89,10 @@ function writeAtomicVerified(paths, bytes) {
 
 function sanitizePrefs(raw) {
   const theme = raw && raw.theme === 'dark' ? 'dark' : 'light';
-  const lockVal = Number(raw && raw.autoLockMinutes);
+  const rawLock = raw && typeof raw === 'object' ? raw.autoLockMinutes : undefined;
+  const hasExplicitLock =
+    rawLock !== undefined && rawLock !== null && rawLock !== '' && typeof rawLock !== 'boolean';
+  const lockVal = hasExplicitLock ? Number(rawLock) : NaN;
   const autoLockMinutes = ALLOWED_LOCK_VALUES.has(lockVal) ? lockVal : 5;
   return { theme, autoLockMinutes };
 }
@@ -112,7 +120,7 @@ function assertTrustedSender(event) {
     throw new Error('UNTRUSTED_IPC_SENDER');
   }
   const url = event.senderFrame?.url || '';
-  if (url && !url.startsWith('file://')) {
+  if (!url.startsWith('file://')) {
     throw new Error('UNTRUSTED_IPC_ORIGIN');
   }
 }
@@ -173,6 +181,9 @@ function registerIpcHandlers() {
     }
     const targetPath = res.filePaths[0];
     const stat = fs.statSync(targetPath);
+    if (!stat.isFile()) {
+      throw new Error('INVALID_INPUT');
+    }
     if (stat.size > maxBytes) {
       throw new Error('FILE_TOO_LARGE');
     }
@@ -263,7 +274,24 @@ function registerIpcHandlers() {
   });
 }
 
+function readInitialBackgroundColor() {
+  try {
+    const p = getAppPaths();
+    if (fs.existsSync(p.prefs)) {
+      const text = fs.readFileSync(p.prefs, 'utf8');
+      if (text.length <= 4096) {
+        const parsed = JSON.parse(text);
+        if (parsed && parsed.theme === 'dark') return '#111417';
+      }
+    }
+  } catch {
+    // Fallback to light background
+  }
+  return '#f4f5f6';
+}
+
 function createWindow() {
+  const iconPath = path.join(__dirname, '..', 'build', 'icon.ico');
   mainWindow = new BrowserWindow({
     width: 1120,
     height: 760,
@@ -271,7 +299,8 @@ function createWindow() {
     minHeight: 560,
     title: 'Pootu',
     autoHideMenuBar: true,
-    backgroundColor: '#f6f7f8',
+    backgroundColor: readInitialBackgroundColor(),
+    icon: fs.existsSync(iconPath) ? iconPath : undefined,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,

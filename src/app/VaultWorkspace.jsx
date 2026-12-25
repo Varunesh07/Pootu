@@ -29,6 +29,7 @@ import {
 import { PasswordGeneratorModal } from '../features/generator/PasswordGeneratorModal.jsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
+import { BrandMark } from '../components/BrandMark.jsx';
 
 export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView }) {
   const {
@@ -52,9 +53,19 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
   const [colDialog, setColDialog] = useState(null); // null | { mode: 'create' } | { mode: 'rename', collection }
   const [colToDelete, setColToDelete] = useState(null);
   const [entryToDelete, setEntryToDelete] = useState(null);
+  const [pendingNavAction, setPendingNavAction] = useState(null);
 
   const searchInputRef = useRef(null);
   const addMenuRef = useRef(null);
+  const editorDirtyRef = useRef(false);
+
+  function guardedNavigate(action) {
+    if (editorState && editorDirtyRef.current) {
+      setPendingNavAction(() => action);
+      return;
+    }
+    action();
+  }
 
   // Desktop keyboard shortcuts: Ctrl+F focus search, Ctrl+L lock vault, Esc close dropdown
   useEffect(() => {
@@ -128,20 +139,26 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
 
   function openCreateEntry(type) {
     setAddMenuOpen(false);
-    setActiveView('vault');
-    setEditorState({ mode: 'create', type });
+    guardedNavigate(() => {
+      setActiveView('vault');
+      setEditorState({ mode: 'create', type });
+    });
   }
 
   function selectCategory(type) {
-    setActiveView('vault');
-    setTypeFilter(type);
-    setEditorState(null);
+    guardedNavigate(() => {
+      setActiveView('vault');
+      setTypeFilter(type);
+      setEditorState(null);
+    });
   }
 
   function selectCollection(colId) {
-    setActiveView('vault');
-    setCollectionFilter(colId);
-    setEditorState(null);
+    guardedNavigate(() => {
+      setActiveView('vault');
+      setCollectionFilter(colId);
+      setEditorState(null);
+    });
   }
 
   async function handleSaveEntry(normalized) {
@@ -241,7 +258,7 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
       <header className="app-header">
         <div className="app-header-left">
           <div className="auth-brand">
-            <span className="auth-brand-mark" aria-hidden="true">ப</span>
+            <BrandMark />
             <span>Pootu</span>
           </div>
           <span className="type-badge accent mono" title={`Vault ID: ${payload?.vaultId}`}>
@@ -299,8 +316,14 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
               type="button"
               className={`btn btn-sm ${activeView === 'settings' ? 'btn-primary' : 'btn-ghost'}`}
               onClick={() => {
-                setActiveView((v) => (v === 'settings' ? 'vault' : 'settings'));
-                setEditorState(null);
+                if (activeView === 'settings') {
+                  setActiveView('vault');
+                } else {
+                  guardedNavigate(() => {
+                    setActiveView('settings');
+                    setEditorState(null);
+                  });
+                }
               }}
             >
               Settings
@@ -366,10 +389,12 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
               type="button"
               className={`nav-item ${activeView === 'vault' && typeFilter === 'all' && collectionFilter === 'all' ? 'active' : ''}`}
               onClick={() => {
-                setActiveView('vault');
-                setTypeFilter('all');
-                setCollectionFilter('all');
-                setEditorState(null);
+                guardedNavigate(() => {
+                  setActiveView('vault');
+                  setTypeFilter('all');
+                  setCollectionFilter('all');
+                  setEditorState(null);
+                });
               }}
             >
               <span className="nav-item-label">All Entries</span>
@@ -467,9 +492,24 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
               <div className="list-scroll">
                 {filteredEntries.length === 0 ? (
                   <div style={{ padding: '24px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
-                    {searchQuery.trim()
-                      ? 'No matching titles, providers, or collections.'
-                      : 'No entries here yet.'}
+                    <div style={{ marginBottom: 10 }}>
+                      {searchQuery.trim()
+                        ? 'No matching titles, providers, or collections.'
+                        : 'No entries here yet.'}
+                    </div>
+                    {(searchQuery.trim() || typeFilter !== 'all' || collectionFilter !== 'all') && (
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() => {
+                          setSearchQuery('');
+                          setTypeFilter('all');
+                          setCollectionFilter('all');
+                        }}
+                      >
+                        Clear filters
+                      </button>
+                    )}
                   </div>
                 ) : (
                   filteredEntries.map((entry) => {
@@ -481,9 +521,12 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
                         type="button"
                         className={`entry-row ${selectedId === entry.id && !editorState ? 'active' : ''}`}
                         onClick={() => {
-                          setSelectedId(entry.id);
-                          setEditorState(null);
                           setAddMenuOpen(false);
+                          if (selectedId === entry.id && !editorState) return;
+                          guardedNavigate(() => {
+                            setSelectedId(entry.id);
+                            setEditorState(null);
+                          });
                         }}
                       >
                         <div className="entry-row-top">
@@ -511,7 +554,13 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
                   collections={collections}
                   defaultCollectionId={defaultCollectionIdForNew}
                   onSave={handleSaveEntry}
-                  onCancel={() => setEditorState(null)}
+                  onCancel={() => {
+                    editorDirtyRef.current = false;
+                    setEditorState(null);
+                  }}
+                  onDirtyChange={(dirty) => {
+                    editorDirtyRef.current = dirty;
+                  }}
                   onImportEnv={onImportEnv}
                   onExportEnv={onExportEnv}
                 />
@@ -572,6 +621,21 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
         confirmVariant="danger"
         onConfirm={handleConfirmDeleteEntry}
         onCancel={() => setEntryToDelete(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingNavAction)}
+        title="Discard unsaved changes?"
+        message="You have unsaved edits on this entry. Navigating away will discard them."
+        confirmLabel="Discard"
+        confirmVariant="danger"
+        onConfirm={() => {
+          const action = pendingNavAction;
+          editorDirtyRef.current = false;
+          setPendingNavAction(null);
+          action?.();
+        }}
+        onCancel={() => setPendingNavAction(null)}
       />
     </div>
   );

@@ -1,6 +1,6 @@
 # Pootu (பூட்டு) — Phase-Wise Implementation Plan (v1.0 Windows-Only)
 
-**Status:** Phase 0 COMPLETE — Revised for **Windows-only v1.0**; Phases 1–4 assigned to **Remote Agent**, Phase 5 **Local (Windows)**  
+**Status:** **v1.0.0 COMPLETE** (Phases 0–5 done; Windows portable EXE built & verified locally — see [FINAL_RELEASE_REPORT.md](./FINAL_RELEASE_REPORT.md))  
 **Source Specification:** [POOTU_PROJECT_PLAN.md](file:///d:/Pootu/POOTU_PROJECT_PLAN.md)  
 **Approved Stack:** React 19 + **JavaScript (`.js`/`.jsx`)** + Vite 6 · Electron 37 + `electron-builder` 26 (`portable x64 .exe`) · `@noble/hashes` (Argon2id in Web Worker) · `@noble/ciphers` (XChaCha20-Poly1305) · single versioned `.pootu` vault file  
 **Deferred (Future Release):** Android (Capacitor 7, Vivo V40 testing, release keystore APK). Existing Phase 0 Android spike is preserved under `spikes/phase0/` and local SDKs remain on `D:`. **Do not add Capacitor to production v1.0.**
@@ -16,7 +16,7 @@
 | **2** | Credential management (all 5 types), collections, search & password generation | **Remote Agent (Linux cloud)** | 1.25–1.75 h |
 | **3** | `.env` management (verbatim import/export), encrypted backup & restore with revision safeguards | **Remote Agent (Linux cloud)** | 1.0–1.25 h |
 | **4** | Windows platform integration (Electron IPC/dialogs), auto-lock, clipboard management & UI polish | **Remote Agent (Linux cloud)** | 0.75–1.0 h |
-| **5** | Local Windows runtime validation, end-to-end testing, portable `.exe` packaging & final release | **Local (Windows laptop)** | 1.0–1.5 h |
+| **5** | Local Windows runtime validation, end-to-end testing, portable `.exe` packaging & final release | **Local (Windows laptop)** | **DONE** |
 
 *Total remaining: ~5.0–7.0 hours across Phases 1–5 (Android deferred).*
 

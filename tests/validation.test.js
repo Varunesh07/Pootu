@@ -98,5 +98,9 @@ describe('validation', () => {
       theme: 'light',
       autoLockMinutes: 5,
     });
+    expect(sanitizePreferences(null)).toEqual({ theme: 'light', autoLockMinutes: 5 });
+    expect(sanitizePreferences({ autoLockMinutes: null })).toEqual({ theme: 'light', autoLockMinutes: 5 });
+    expect(sanitizePreferences({ autoLockMinutes: '' })).toEqual({ theme: 'light', autoLockMinutes: 5 });
+    expect(sanitizePreferences({ autoLockMinutes: 0 })).toEqual({ theme: 'light', autoLockMinutes: 0 });
   });
 });

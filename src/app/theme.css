@@ -317,7 +317,7 @@ textarea {
 }
 
 .input-group-password .input {
-  padding-right: 40px;
+  padding-right: 60px;
 }
 
 .input-group-action {
@@ -760,7 +760,8 @@ textarea {
 .detail-field-value {
   flex: 1;
   min-width: 0;
-  word-break: break-all;
+  overflow-wrap: anywhere;
+  word-break: normal;
   font-size: 13.5px;
 }
 
@@ -835,7 +836,8 @@ textarea {
 
 .kv-val {
   color: var(--text-primary);
-  word-break: break-all;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 
 /* --- Comparison Table (Restore Dialog) --- */

@@ -36,15 +36,13 @@ export function RestoreConfirmDialog({ open, fileName, candidateBytes, envelopeI
   const [backupFirst, setBackupFirst] = useState(true);
 
   useEffect(() => {
-    if (open) {
-      setStep('password');
-      setPassword('');
-      setShowPassword(false);
-      setError('');
-      setWorking(false);
-      setValidated(null);
-      setBackupFirst(true);
-    }
+    setStep('password');
+    setPassword('');
+    setShowPassword(false);
+    setError('');
+    setWorking(false);
+    setValidated(null);
+    setBackupFirst(true);
   }, [open, candidateBytes]);
 
   useEffect(() => {

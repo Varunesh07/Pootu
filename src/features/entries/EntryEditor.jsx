@@ -30,6 +30,7 @@ export function EntryEditor({
   defaultCollectionId = null,
   onSave,
   onCancel,
+  onDirtyChange,
   onImportEnv, // optional Phase 3 hook: async () => ({ name, text } | null)
   onExportEnv, // optional Phase 3 hook: (entryLike) => void
 }) {
@@ -57,6 +58,11 @@ export function EntryEditor({
     () => JSON.stringify(draft) !== JSON.stringify(initialDraft),
     [draft, initialDraft]
   );
+
+  useEffect(() => {
+    onDirtyChange?.(isDirty);
+    return () => onDirtyChange?.(false);
+  }, [isDirty, onDirtyChange]);
 
   const requestCancel = () => {
     if (isDirty) {

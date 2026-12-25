@@ -247,7 +247,10 @@ const VALID_LOCK_VALUES = new Set(AUTO_LOCK_OPTIONS.map((o) => o.value));
  */
 export function sanitizePreferences(raw) {
   const theme = raw?.theme === 'dark' ? 'dark' : 'light';
-  const candidateLock = Number(raw?.autoLockMinutes);
+  const rawLock = raw && typeof raw === 'object' ? raw.autoLockMinutes : undefined;
+  const hasExplicitLock =
+    rawLock !== undefined && rawLock !== null && rawLock !== '' && typeof rawLock !== 'boolean';
+  const candidateLock = hasExplicitLock ? Number(rawLock) : NaN;
   const autoLockMinutes = VALID_LOCK_VALUES.has(candidateLock)
     ? candidateLock
     : DEFAULT_AUTO_LOCK_MINUTES;

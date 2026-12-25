@@ -33,6 +33,18 @@ describe('.env verbatim preservation', () => {
     expect(reEncoded).toEqual(originalBytes);
   });
 
+  it('preserves leading UTF-8 BOM byte-for-byte', () => {
+    const rawText = '\uFEFF# With BOM\r\nAPP_NAME="Pootu"\r\n';
+    const rawBytes = new TextEncoder().encode(rawText);
+    expect(rawBytes[0]).toBe(0xef);
+    expect(rawBytes[1]).toBe(0xbb);
+    expect(rawBytes[2]).toBe(0xbf);
+
+    const decoded = decodeEnvBytes(rawBytes);
+    expect(decoded.charCodeAt(0)).toBe(0xfeff);
+    expect(encodeEnvText(decoded)).toEqual(rawBytes);
+  });
+
   it('rejects invalid UTF-8 bytes and oversized .env files (> 1 MiB)', () => {
     const badUtf8 = new Uint8Array([0xff, 0xfe, 0xfd]);
     expect(() => decodeEnvBytes(badUtf8)).toThrowError(
