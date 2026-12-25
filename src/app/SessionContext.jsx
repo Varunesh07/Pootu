@@ -233,6 +233,11 @@ export function SessionProvider({ children }) {
     (reason = null) => {
       sessionEpochRef.current += 1;
       engineRef.current.lock();
+      if (toastTimerRef.current) {
+        clearTimeout(toastTimerRef.current);
+        toastTimerRef.current = null;
+      }
+      setToast(null);
       setPayload(null);
       setShowBioSetupPrompt(false);
       setLockReason(reason);

@@ -79,6 +79,14 @@ function getDefaultPrefsStore() {
   };
 }
 
+const cachedPlugins = new Map();
+function getNativePlugin(name) {
+  if (!cachedPlugins.has(name)) {
+    cachedPlugins.set(name, registerPlugin(name));
+  }
+  return cachedPlugins.get(name);
+}
+
 /**
  * Create a Capacitor Android platform adapter with injectable plugins for testing.
  * @param {Object} [deps]
@@ -87,9 +95,9 @@ export function createCapacitorAdapter(deps = {}) {
   const Filesystem = deps.Filesystem || CapFilesystem;
   const dirEnum = deps.Directory || Directory;
   const AppPlugin = deps.App || CapApp;
-  const PootuFiles = deps.PootuFiles || registerPlugin('PootuFiles');
-  const PootuClipboard = deps.PootuClipboard || registerPlugin('PootuClipboard');
-  const PootuBiometric = deps.PootuBiometric || registerPlugin('PootuBiometric');
+  const PootuFiles = deps.PootuFiles || getNativePlugin('PootuFiles');
+  const PootuClipboard = deps.PootuClipboard || getNativePlugin('PootuClipboard');
+  const PootuBiometric = deps.PootuBiometric || getNativePlugin('PootuBiometric');
   const prefsStore = deps.preferencesStore || getDefaultPrefsStore();
   const dataDir = dirEnum.Data;
 

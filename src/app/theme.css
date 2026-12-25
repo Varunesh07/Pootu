@@ -1135,9 +1135,14 @@ textarea {
   }
 
   .drawer-tools {
+    flex-direction: column;
     margin-top: auto;
     padding-top: 12px;
     border-top: 1px solid var(--border-subtle);
+  }
+
+  .app-header-right .btn-primary {
+    color: var(--text-inverse);
   }
 
   /* Single-pane navigation */
