@@ -7,6 +7,7 @@ import {
 } from '../core/models.js';
 import { getSafeErrorMessage } from '../core/errors.js';
 import { useSession } from './SessionContext.jsx';
+import { resolveAndroidBackAction } from './androidLifecycle.js';
 import {
   addEntryToVault,
   deleteEntryFromVault,
@@ -31,8 +32,16 @@ import { ConfirmDialog } from '../components/ConfirmDialog.jsx';
 import { EmptyState } from '../components/EmptyState.jsx';
 import { BrandMark } from '../components/BrandMark.jsx';
 
-export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView }) {
+export function VaultWorkspace({
+  onImportEnv,
+  onExportEnv,
+  canShareEnv = false,
+  hasExternalModal = false,
+  onCloseExternalModal,
+  renderSettingsView,
+}) {
   const {
+    platform,
     payload,
     saveVault,
     lockVault,
@@ -49,6 +58,8 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
   const [editorState, setEditorState] = useState(null); // null | { mode: 'create', type } | { mode: 'edit', entryId }
   const [activeView, setActiveView] = useState('vault'); // 'vault' | 'settings'
   const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [mobileDetailActive, setMobileDetailActive] = useState(false);
   const [genOpen, setGenOpen] = useState(false);
   const [colDialog, setColDialog] = useState(null); // null | { mode: 'create' } | { mode: 'rename', collection }
   const [colToDelete, setColToDelete] = useState(null);
@@ -56,8 +67,10 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
   const [pendingNavAction, setPendingNavAction] = useState(null);
 
   const searchInputRef = useRef(null);
+  const mobileSearchInputRef = useRef(null);
   const addMenuRef = useRef(null);
   const editorDirtyRef = useRef(false);
+  const editorCancelRef = useRef(null);
 
   function guardedNavigate(action) {
     if (editorState && editorDirtyRef.current) {
@@ -67,6 +80,94 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
     action();
   }
 
+  // Keep latest navigation state in ref for Capacitor hardware back-button listener
+  const navStateRef = useRef({});
+  navStateRef.current = {
+    hasExternalModal,
+    onCloseExternalModal,
+    genOpen,
+    colDialog,
+    colToDelete,
+    entryToDelete,
+    pendingNavAction,
+    addMenuOpen,
+    mobileNavOpen,
+    editorState,
+    activeView,
+    mobileDetailActive,
+  };
+
+  // Android hardware/gesture back button navigation
+  useEffect(() => {
+    if (!platform.lifecycle?.addBackButtonListener) return undefined;
+    let handle = null;
+    let disposed = false;
+
+    Promise.resolve(
+      platform.lifecycle.addBackButtonListener(() => {
+        const s = navStateRef.current;
+        const hasModal = Boolean(
+          s.hasExternalModal ||
+            s.genOpen ||
+            s.colDialog ||
+            s.colToDelete ||
+            s.entryToDelete ||
+            s.pendingNavAction ||
+            s.addMenuOpen
+        );
+        const action = resolveAndroidBackAction({
+          hasOpenModal: hasModal,
+          drawerOpen: s.mobileNavOpen,
+          isEditing: Boolean(s.editorState),
+          activeView: s.activeView,
+          isMobileDetailActive: s.mobileDetailActive,
+        });
+
+        switch (action) {
+          case 'close_modal':
+            if (s.pendingNavAction) setPendingNavAction(null);
+            else if (s.entryToDelete) setEntryToDelete(null);
+            else if (s.colToDelete) setColToDelete(null);
+            else if (s.colDialog) setColDialog(null);
+            else if (s.genOpen) setGenOpen(false);
+            else if (s.addMenuOpen) setAddMenuOpen(false);
+            else if (s.hasExternalModal) s.onCloseExternalModal?.();
+            break;
+          case 'close_drawer':
+            setMobileNavOpen(false);
+            break;
+          case 'cancel_editor':
+            if (editorCancelRef.current) {
+              editorCancelRef.current();
+            } else {
+              setEditorState(null);
+              setMobileDetailActive(Boolean(selectedId));
+            }
+            break;
+          case 'leave_settings':
+            setActiveView('vault');
+            setMobileDetailActive(false);
+            break;
+          case 'back_to_list':
+            setMobileDetailActive(false);
+            break;
+          case 'minimize_app':
+          default:
+            platform.lifecycle.minimizeApp?.();
+            break;
+        }
+      })
+    ).then((sub) => {
+      if (disposed) sub?.remove?.();
+      else handle = sub;
+    });
+
+    return () => {
+      disposed = true;
+      handle?.remove?.();
+    };
+  }, [platform, selectedId]);
+
   // Desktop keyboard shortcuts: Ctrl+F focus search, Ctrl+L lock vault, Esc close dropdown
   useEffect(() => {
     function onKeyDown(e) {
@@ -74,21 +175,31 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
       if (mod && e.key.toLowerCase() === 'f') {
         e.preventDefault();
         setActiveView('vault');
+        setMobileDetailActive(false);
         setTimeout(() => {
-          searchInputRef.current?.focus();
-          searchInputRef.current?.select();
+          const target =
+            typeof window !== 'undefined' && window.innerWidth <= 768
+              ? mobileSearchInputRef.current
+              : searchInputRef.current;
+          target?.focus();
+          target?.select();
         }, 0);
       } else if (mod && e.key.toLowerCase() === 'l') {
         e.preventDefault();
         lockVault(null);
-      } else if (e.key === 'Escape' && addMenuOpen) {
-        e.preventDefault();
-        setAddMenuOpen(false);
+      } else if (e.key === 'Escape') {
+        if (addMenuOpen) {
+          e.preventDefault();
+          setAddMenuOpen(false);
+        } else if (mobileNavOpen) {
+          e.preventDefault();
+          setMobileNavOpen(false);
+        }
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [lockVault, addMenuOpen]);
+  }, [lockVault, addMenuOpen, mobileNavOpen]);
 
   useEffect(() => {
     if (!addMenuOpen) return undefined;
@@ -139,25 +250,31 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
 
   function openCreateEntry(type) {
     setAddMenuOpen(false);
+    setMobileNavOpen(false);
     guardedNavigate(() => {
       setActiveView('vault');
       setEditorState({ mode: 'create', type });
+      setMobileDetailActive(true);
     });
   }
 
   function selectCategory(type) {
+    setMobileNavOpen(false);
     guardedNavigate(() => {
       setActiveView('vault');
       setTypeFilter(type);
       setEditorState(null);
+      setMobileDetailActive(false);
     });
   }
 
   function selectCollection(colId) {
+    setMobileNavOpen(false);
     guardedNavigate(() => {
       setActiveView('vault');
       setCollectionFilter(colId);
       setEditorState(null);
+      setMobileDetailActive(false);
     });
   }
 
@@ -176,6 +293,7 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
       });
       setSelectedId(savedId);
       setEditorState(null);
+      setMobileDetailActive(true);
       showToast(editorState?.mode === 'edit' ? 'Entry updated.' : 'Entry saved.');
     } catch (err) {
       showToast(getSafeErrorMessage(err), 'danger');
@@ -188,7 +306,10 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
     const id = entryToDelete.id;
     try {
       await saveVault((current) => deleteEntryFromVault(current, id));
-      if (selectedId === id) setSelectedId(null);
+      if (selectedId === id) {
+        setSelectedId(null);
+        setMobileDetailActive(false);
+      }
       setEditorState(null);
       setEntryToDelete(null);
       showToast('Entry deleted.');
@@ -221,6 +342,7 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
       }
       if (mode === 'deleteEntries' && selectedEntry?.collectionId === collectionId) {
         setSelectedId(null);
+        setMobileDetailActive(false);
       }
       setColToDelete(null);
       showToast(
@@ -253,20 +375,35 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
   const defaultCollectionIdForNew =
     collectionFilter !== 'all' && collectionFilter !== 'uncategorized' ? collectionFilter : null;
 
+  const isDetailScreenVisible = activeView === 'settings' || mobileDetailActive;
+
   return (
     <div className="app-shell">
       <header className="app-header">
         <div className="app-header-left">
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon mobile-only"
+            onClick={() => setMobileNavOpen((o) => !o)}
+            aria-label="Open navigation menu"
+            aria-expanded={mobileNavOpen}
+          >
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
           <div className="auth-brand">
             <BrandMark />
             <span>Pootu</span>
           </div>
-          <span className="type-badge accent mono" title={`Vault ID: ${payload?.vaultId}`}>
+          <span className="type-badge accent mono desktop-only" title={`Vault ID: ${payload?.vaultId}`}>
             {shortVaultId(payload?.vaultId)} · r{payload?.revision}
           </span>
         </div>
 
-        <div className="app-header-center">
+        <div className="app-header-center desktop-only">
           <label htmlFor="vault-search" className="sr-only">
             Search titles, providers, and collections
           </label>
@@ -289,7 +426,7 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
         <div className="app-header-right">
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm desktop-only"
             onClick={() => clearClipboard()}
             title="Clear system clipboard"
           >
@@ -297,7 +434,7 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
           </button>
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm desktop-only"
             onClick={() => setGenOpen(true)}
             title="Open password generator"
           >
@@ -305,7 +442,7 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
           </button>
           <button
             type="button"
-            className="btn btn-ghost btn-sm"
+            className="btn btn-ghost btn-sm desktop-only"
             onClick={toggleTheme}
             title="Toggle light or dark theme"
           >
@@ -318,10 +455,12 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
               onClick={() => {
                 if (activeView === 'settings') {
                   setActiveView('vault');
+                  setMobileDetailActive(false);
                 } else {
                   guardedNavigate(() => {
                     setActiveView('settings');
                     setEditorState(null);
+                    setMobileDetailActive(true);
                   });
                 }
               }}
@@ -340,9 +479,35 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
         </div>
       </header>
 
-      <div className="workspace">
-        {/* Sidebar */}
-        <aside className="sidebar" aria-label="Vault navigation">
+      <div className={`workspace ${isDetailScreenVisible ? 'mobile-detail-active' : ''}`}>
+        {mobileNavOpen && (
+          <div
+            className="drawer-backdrop mobile-only"
+            onClick={() => setMobileNavOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+
+        {/* Sidebar / Mobile Drawer */}
+        <aside className={`sidebar ${mobileNavOpen ? 'mobile-open' : ''}`} aria-label="Vault navigation">
+          <div className="mobile-only drawer-header">
+            <div className="auth-brand">
+              <BrandMark />
+              <span>Pootu</span>
+              <span className="type-badge accent mono" style={{ fontSize: 10 }}>
+                {shortVaultId(payload?.vaultId)} · r{payload?.revision}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost btn-icon btn-sm"
+              onClick={() => setMobileNavOpen(false)}
+              aria-label="Close navigation menu"
+            >
+              ✕
+            </button>
+          </div>
+
           <div ref={addMenuRef} style={{ marginBottom: 14, position: 'relative' }}>
             <button
               type="button"
@@ -356,7 +521,7 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
               <div
                 style={{
                   position: 'absolute',
-                  top: 34,
+                  top: 'calc(100% + 4px)',
                   left: 0,
                   right: 0,
                   zIndex: 40,
@@ -389,11 +554,13 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
               type="button"
               className={`nav-item ${activeView === 'vault' && typeFilter === 'all' && collectionFilter === 'all' ? 'active' : ''}`}
               onClick={() => {
+                setMobileNavOpen(false);
                 guardedNavigate(() => {
                   setActiveView('vault');
                   setTypeFilter('all');
                   setCollectionFilter('all');
                   setEditorState(null);
+                  setMobileDetailActive(false);
                 });
               }}
             >
@@ -419,8 +586,11 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
               <button
                 type="button"
                 className="btn btn-ghost btn-icon btn-sm"
-                style={{ width: 20, height: 20, fontSize: 14 }}
-                onClick={() => setColDialog({ mode: 'create' })}
+                style={{ width: 28, height: 28, fontSize: 15 }}
+                onClick={() => {
+                  setMobileNavOpen(false);
+                  setColDialog({ mode: 'create' });
+                }}
                 title="Create new collection"
                 aria-label="Create new collection"
               >
@@ -453,8 +623,11 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
                   <button
                     type="button"
                     className="btn btn-ghost btn-icon btn-sm"
-                    style={{ width: 22, height: 22, fontSize: 11, flexShrink: 0 }}
-                    onClick={() => setColDialog({ mode: 'rename', collection: col })}
+                    style={{ width: 28, height: 28, fontSize: 12, flexShrink: 0 }}
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      setColDialog({ mode: 'rename', collection: col });
+                    }}
                     title={`Rename ${col.name}`}
                     aria-label={`Rename ${col.name}`}
                   >
@@ -463,8 +636,11 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
                   <button
                     type="button"
                     className="btn btn-ghost btn-icon btn-sm"
-                    style={{ width: 22, height: 22, fontSize: 11, flexShrink: 0, color: 'var(--danger)' }}
-                    onClick={() => setColToDelete(col)}
+                    style={{ width: 28, height: 28, fontSize: 12, flexShrink: 0, color: 'var(--danger)' }}
+                    onClick={() => {
+                      setMobileNavOpen(false);
+                      setColToDelete(col);
+                    }}
                     title={`Delete ${col.name}`}
                     aria-label={`Delete ${col.name}`}
                   >
@@ -474,20 +650,87 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
               );
             })}
           </div>
+
+          <div className="sidebar-section mobile-only drawer-tools">
+            <div className="sidebar-section-header">
+              <span>Tools</span>
+            </div>
+            <button
+              type="button"
+              className="nav-item"
+              onClick={() => {
+                setMobileNavOpen(false);
+                setGenOpen(true);
+              }}
+            >
+              <span className="nav-item-label">Password generator</span>
+            </button>
+            <button
+              type="button"
+              className="nav-item"
+              onClick={() => {
+                setMobileNavOpen(false);
+                clearClipboard();
+              }}
+            >
+              <span className="nav-item-label">Clear clipboard</span>
+            </button>
+            <button
+              type="button"
+              className="nav-item"
+              onClick={() => toggleTheme()}
+            >
+              <span className="nav-item-label">
+                Switch to {preferences.theme === 'dark' ? 'light' : 'dark'} theme
+              </span>
+            </button>
+          </div>
         </aside>
 
         {/* Main Content */}
         {activeView === 'settings' && renderSettingsView ? (
           <main className="detail-pane">
-            {renderSettingsView({ onBack: () => setActiveView('vault') })}
+            {renderSettingsView({
+              onBack: () => {
+                setActiveView('vault');
+                setMobileDetailActive(false);
+              },
+            })}
           </main>
         ) : (
           <>
             {/* Entry List */}
             <section className="list-pane" aria-label="Entries list">
+              <div className="mobile-only mobile-search-bar">
+                <label htmlFor="vault-search-mobile" className="sr-only">
+                  Search titles, providers, and collections
+                </label>
+                <input
+                  id="vault-search-mobile"
+                  ref={mobileSearchInputRef}
+                  className="input"
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setActiveView('vault');
+                  }}
+                  placeholder="Search titles, providers, collections…"
+                  autoComplete="off"
+                />
+              </div>
               <div className="list-pane-header">
                 <span className="list-pane-title">{listPaneTitle}</span>
-                <span className="nav-count">{filteredEntries.length}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span className="nav-count">{filteredEntries.length}</span>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm mobile-only"
+                    onClick={() => openCreateEntry(typeFilter === 'all' ? 'login' : typeFilter)}
+                  >
+                    + Add
+                  </button>
+                </div>
               </div>
               <div className="list-scroll">
                 {filteredEntries.length === 0 ? (
@@ -522,10 +765,14 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
                         className={`entry-row ${selectedId === entry.id && !editorState ? 'active' : ''}`}
                         onClick={() => {
                           setAddMenuOpen(false);
-                          if (selectedId === entry.id && !editorState) return;
+                          if (selectedId === entry.id && !editorState) {
+                            setMobileDetailActive(true);
+                            return;
+                          }
                           guardedNavigate(() => {
                             setSelectedId(entry.id);
                             setEditorState(null);
+                            setMobileDetailActive(true);
                           });
                         }}
                       >
@@ -557,10 +804,12 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
                   onCancel={() => {
                     editorDirtyRef.current = false;
                     setEditorState(null);
+                    if (!selectedId) setMobileDetailActive(false);
                   }}
                   onDirtyChange={(dirty) => {
                     editorDirtyRef.current = dirty;
                   }}
+                  cancelRef={editorCancelRef}
                   onImportEnv={onImportEnv}
                   onExportEnv={onExportEnv}
                 />
@@ -570,9 +819,14 @@ export function VaultWorkspace({ onImportEnv, onExportEnv, renderSettingsView })
                   collectionName={
                     selectedEntry.collectionId ? collectionMap.get(selectedEntry.collectionId) : null
                   }
-                  onEdit={(entry) => setEditorState({ mode: 'edit', entryId: entry.id })}
+                  onEdit={(entry) => {
+                    setEditorState({ mode: 'edit', entryId: entry.id });
+                    setMobileDetailActive(true);
+                  }}
                   onDelete={(entry) => setEntryToDelete(entry)}
                   onExportEnv={onExportEnv}
+                  canShareEnv={canShareEnv}
+                  onBack={() => setMobileDetailActive(false)}
                 />
               ) : (
                 <EmptyState

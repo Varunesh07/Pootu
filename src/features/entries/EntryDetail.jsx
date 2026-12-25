@@ -29,12 +29,27 @@ function formatDate(iso) {
   return d.toLocaleString();
 }
 
-export function EntryDetail({ entry, collectionName, onEdit, onDelete, onExportEnv }) {
+export function EntryDetail({
+  entry,
+  collectionName,
+  onEdit,
+  onDelete,
+  onExportEnv,
+  canShareEnv = false,
+  onBack,
+}) {
   if (!entry) return null;
   const f = entry.fields || {};
 
   return (
     <div className="detail-inner">
+      {onBack && (
+        <div className="mobile-only mobile-back-bar">
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onBack}>
+            ← Back to list
+          </button>
+        </div>
+      )}
       <div className="detail-header">
         <div style={{ minWidth: 0 }}>
           <h1 className="detail-title">{entry.title}</h1>
@@ -48,15 +63,28 @@ export function EntryDetail({ entry, collectionName, onEdit, onDelete, onExportE
         </div>
         <div className="detail-actions">
           {entry.type === 'environment' && onExportEnv && (
-            <button
-              type="button"
-              className="btn btn-sm"
-              onClick={() => onExportEnv(entry)}
-              disabled={!f.rawText}
-              title="Export verbatim plaintext .env file"
-            >
-              Export .env
-            </button>
+            <>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => onExportEnv(entry, 'save')}
+                disabled={!f.rawText}
+                title="Export verbatim plaintext .env file"
+              >
+                Export .env
+              </button>
+              {canShareEnv && (
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => onExportEnv(entry, 'share')}
+                  disabled={!f.rawText}
+                  title="Share verbatim plaintext .env file"
+                >
+                  Share .env
+                </button>
+              )}
+            </>
           )}
           <button type="button" className="btn btn-sm" onClick={() => onEdit(entry)}>
             Edit

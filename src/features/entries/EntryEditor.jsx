@@ -33,6 +33,7 @@ export function EntryEditor({
   onDirtyChange,
   onImportEnv, // optional Phase 3 hook: async () => ({ name, text } | null)
   onExportEnv, // optional Phase 3 hook: (entryLike) => void
+  cancelRef, // optional ref for Android hardware back button
 }) {
   const isEditing = Boolean(entry);
   const initialDraft = useMemo(
@@ -71,6 +72,18 @@ export function EntryEditor({
       onCancel?.();
     }
   };
+
+  if (cancelRef) {
+    cancelRef.current = () => {
+      if (genOpen) {
+        setGenOpen(false);
+      } else if (confirmDiscard) {
+        setConfirmDiscard(false);
+      } else {
+        requestCancel();
+      }
+    };
+  }
 
   useEffect(() => {
     function onKeyDown(e) {
@@ -339,11 +352,11 @@ export function EntryEditor({
             </div>
 
             <div className="field-group">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 4 }}>
                 <label className="field-label" htmlFor="env-raw-text">
                   Raw .env text (stored verbatim — comments, quotes, CRLF/LF & Unicode preserved)
                 </label>
-                <div style={{ display: 'flex', gap: 6 }}>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {onImportEnv && (
                     <button type="button" className="btn btn-sm" onClick={handleImportClick}>
                       Import .env

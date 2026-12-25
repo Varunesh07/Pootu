@@ -12,6 +12,7 @@ import {
   sanitizeEnvExportFilename,
 } from '../features/environment/envFileService.js';
 import { getSafeErrorMessage } from '../core/errors.js';
+import { createBackgroundLockHandler } from './androidLifecycle.js';
 
 function BiometricSetupPrompt() {
   const {
@@ -79,8 +80,22 @@ function BiometricSetupPrompt() {
 }
 
 function UnlockedApp() {
-  const { platform, lockVault, withDialogLockSuppression, showToast } = useSession();
+  const {
+    platform,
+    status,
+    lockVault,
+    showBioSetupPrompt,
+    dismissBioSetupPrompt,
+    withDialogLockSuppression,
+    isAutoLockSuppressed,
+    showToast,
+  } = useSession();
   const [pendingExportEnv, setPendingExportEnv] = useState(null); // { entry, mode: 'save' | 'share' }
+
+  const suppressedRef = React.useRef(isAutoLockSuppressed);
+  suppressedRef.current = isAutoLockSuppressed;
+  const statusRef = React.useRef(status);
+  statusRef.current = status;
 
   // Android lifecycle: lock immediately when moving to background unless a native dialog/biometric prompt is active
   useEffect(() => {
@@ -88,13 +103,13 @@ function UnlockedApp() {
     let handle = null;
     let disposed = false;
 
-    Promise.resolve(
-      platform.lifecycle.addAppStateChangeListener(({ isActive }) => {
-        if (!isActive && !suppressedRef.current()) {
-          lockVault('background');
-        }
-      })
-    ).then((sub) => {
+    const onAppStateChange = createBackgroundLockHandler({
+      isUnlocked: () => statusRef.current === 'unlocked',
+      isSuppressed: () => suppressedRef.current(),
+      onLock: (reason) => lockVault(reason),
+    });
+
+    Promise.resolve(platform.lifecycle.addAppStateChangeListener(onAppStateChange)).then((sub) => {
       if (disposed) {
         sub?.remove?.();
       } else {
@@ -107,10 +122,6 @@ function UnlockedApp() {
       handle?.remove?.();
     };
   }, [platform, lockVault]);
-
-  const { isAutoLockSuppressed } = useSession();
-  const suppressedRef = React.useRef(isAutoLockSuppressed);
-  suppressedRef.current = isAutoLockSuppressed;
 
   async function handleImportEnv() {
     try {
@@ -168,12 +179,19 @@ function UnlockedApp() {
   }
 
   const isShareMode = pendingExportEnv?.mode === 'share';
+  const hasExternalModal = Boolean(pendingExportEnv || showBioSetupPrompt);
 
   return (
     <>
       <VaultWorkspace
         onImportEnv={handleImportEnv}
         onExportEnv={requestExportEnv}
+        canShareEnv={typeof platform.files?.shareFile === 'function'}
+        hasExternalModal={hasExternalModal}
+        onCloseExternalModal={() => {
+          if (pendingExportEnv) setPendingExportEnv(null);
+          else if (showBioSetupPrompt) dismissBioSetupPrompt();
+        }}
         renderSettingsView={({ onBack }) => <SettingsView onBack={onBack} />}
       />
 
