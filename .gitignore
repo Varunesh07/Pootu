@@ -10,6 +10,10 @@ release/
 out/
 build/
 **/build/
+!/build/
+/build/*
+!/build/icon.ico
+!/build/icon.png
 *.exe
 *.msi
 *.dmg
