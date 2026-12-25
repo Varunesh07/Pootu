@@ -1,6 +1,6 @@
 # Pootu — Project Progress
 
-**Current Status:** Phase 2 COMPLETE — Executing Phase 3 (Remote Agent)  
+**Current Status:** Phase 3 COMPLETE — Executing Phase 4 (Remote Agent)  
 **Last Updated:** 2026-12-25
 
 ## Scope Decision (Updated 2026-12-25)
@@ -18,8 +18,8 @@
 | 0 | Toolchain Setup & Feasibility Gate | Local (Windows) | **COMPLETE** *(Android spike runtime deferred with Android)* | [PHASE_0_REPORT.md](./docs/reports/PHASE_0_REPORT.md) |
 | 1 | App Foundation, Vault Engine, Auth, Encrypted Persistence & UI Shell | Remote Agent | **COMPLETE** | [PHASE_1_REPORT.md](./docs/reports/PHASE_1_REPORT.md) |
 | 2 | Credential Management (5 Types), Collections, Search & Password Gen | Remote Agent | **COMPLETE** | [PHASE_2_REPORT.md](./docs/reports/PHASE_2_REPORT.md) |
-| 3 | `.env` Management (Verbatim I/O), Encrypted Backup & Restore | Remote Agent | **IN PROGRESS** | — |
-| 4 | Windows Integration, Auto-Lock, Clipboard Management & UI Polish | Remote Agent | **NOT STARTED** | — |
+| 3 | `.env` Management (Verbatim I/O), Encrypted Backup & Restore | Remote Agent | **COMPLETE** | [PHASE_3_REPORT.md](./docs/reports/PHASE_3_REPORT.md) |
+| 4 | Windows Integration, Auto-Lock, Clipboard Management & UI Polish | Remote Agent | **IN PROGRESS** | — |
 | 5 | Local Windows Runtime Validation, E2E Testing & Portable EXE Release | Local (Windows) | **NOT STARTED** | — |
 
 ## Approved v1.0 Stack
