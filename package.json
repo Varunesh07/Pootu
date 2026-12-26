@@ -16,12 +16,17 @@
     "build:win": "vite build && electron-builder --win portable --x64"
   },
   "dependencies": {
+    "@capacitor/app": "^7.1.2",
+    "@capacitor/core": "^7.6.11",
+    "@capacitor/filesystem": "^7.1.9",
     "@noble/ciphers": "^2.1.1",
     "@noble/hashes": "^2.0.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1"
   },
   "devDependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/cli": "^7.6.11",
     "@vitejs/plugin-react": "^4.7.0",
     "electron": "^37.4.0",
     "electron-builder": "^26.0.12",
@@ -43,7 +48,10 @@
       "!spikes/**/*",
       "!tests/**/*",
       "!docs/**/*",
-      "!scripts/**/*"
+      "!scripts/**/*",
+      "!android/**/*",
+      "!capacitor.config.json",
+      "!node_modules/@capacitor/**/*"
     ],
     "win": {
       "icon": "build/icon.ico",

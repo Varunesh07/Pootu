@@ -1,27 +1,23 @@
 # Pootu — Project Progress
 
-**Current Status:** **v1.0.0 COMPLETE — Ready for User Review (No GitHub Release/Tag Published)**  
-**Last Updated:** 2026-12-25
+**Current Status:** **Windows v1.0.0 COMPLETE (`main`) · Android v2.0.0 COMPLETE (`development/android-v2`, awaiting user review before merge/release)**  
+**Last Updated:** 2026-12-26
+
+## Release Artifacts (Local, Gitignored)
+
+- **Windows v1.0.0 Portable EXE:** `D:\Pootu\release\Pootu-1.0.0-Portable.exe` (`88.52 MB`, SHA-256 `A345BECAEB8A610EE6BA37DFB2F880C97CA1C91FD7B50AF1170E8DEB340FD9D7`) — [FINAL_RELEASE_REPORT.md](./FINAL_RELEASE_REPORT.md)
+- **Android v2.0.0 Signed APK:** `D:\Pootu\release\Pootu-2.0.0.apk` (`3.27 MB`, SHA-256 `CE2337C58575A5DCDECA3FC0EA0BFC7AA50120E98508DC936EB46C6F614C4236`) — [ANDROID_FINAL_RELEASE_REPORT.md](./ANDROID_FINAL_RELEASE_REPORT.md)
 
 ## Phase Tracker
 
-| Phase | Title | Execution | Status | Report |
+| Phase | Title | Platform | Status | Report |
 |---|---|---|---|---|
-| 0 | Toolchain Setup & Feasibility Gate | Local (Windows) | **COMPLETE** *(Android spike preserved for future release)* | [PHASE_0_REPORT.md](./docs/reports/PHASE_0_REPORT.md) |
-| 1 | App Foundation, Vault Engine, Auth, Encrypted Persistence & UI Shell | Remote Agent | **COMPLETE** | [PHASE_1_REPORT.md](./docs/reports/PHASE_1_REPORT.md) |
-| 2 | Credential Management (5 Types), Collections, Search & Password Gen | Remote Agent | **COMPLETE** | [PHASE_2_REPORT.md](./docs/reports/PHASE_2_REPORT.md) |
-| 3 | `.env` Management (Verbatim I/O), Encrypted Backup & Restore | Remote Agent | **COMPLETE** | [PHASE_3_REPORT.md](./docs/reports/PHASE_3_REPORT.md) |
-| 4 | Windows Integration, Auto-Lock, Clipboard Management & UI Polish | Remote Agent | **COMPLETE** | [PHASE_4_REPORT.md](./docs/reports/PHASE_4_REPORT.md) |
-| 5 | Local Audit, Windows Runtime Validation & Portable EXE Release | Local (Windows) | **COMPLETE** | [PHASE_5_REPORT.md](./docs/reports/PHASE_5_REPORT.md) |
-
-## v1.0.0 Release Artifact
-
-- **File:** `D:\Pootu\release\Pootu-1.0.0-Portable.exe` *(excluded from Git)*
-- **Size:** `88.52 MB` (`92,819,720` bytes)
-- **SHA-256:** `A345BECAEB8A610EE6BA37DFB2F880C97CA1C91FD7B50AF1170E8DEB340FD9D7`
-- **Tests:** 12/12 Vitest files (36/36 tests) · Native Electron `37.10.3` E2E suite passed · `npm audit --omit=dev`: 0 vulnerabilities
-- **Release summary:** [FINAL_RELEASE_REPORT.md](./FINAL_RELEASE_REPORT.md)
+| 0 | Toolchain Setup & Feasibility Gate | Local | **COMPLETE** | [PHASE_0_REPORT.md](./docs/reports/PHASE_0_REPORT.md) |
+| 1–4 | Windows v1.0 Implementation | Remote | **COMPLETE** | [PHASE_4_REPORT.md](./docs/reports/PHASE_4_REPORT.md) |
+| 5 | Windows v1.0 Audit, Runtime Validation & EXE Release | Local | **COMPLETE** (`dc117f7`) | [PHASE_5_REPORT.md](./docs/reports/PHASE_5_REPORT.md) |
+| A1–A4 | Android v2.0 Implementation, Biometrics, Mobile UI & Tests | Remote | **COMPLETE** (`8f07523`) | [ANDROID_REMOTE_REPORT.md](./docs/reports/ANDROID_REMOTE_REPORT.md) |
+| A5 | Vivo V40 Validation, Interop, Windows Regression & Signed APK | Local | **COMPLETE** | [ANDROID_PHASE_A5_REPORT.md](./docs/reports/ANDROID_PHASE_A5_REPORT.md) |
 
 ## Next Action
 
-User manual review of `D:\Pootu\release\Pootu-1.0.0-Portable.exe` (including spot-checking native Windows Open/Save dialogs for `.pootu` & `.env`, offline launch, and SmartScreen warning) before deciding whether to publish a GitHub release/tag.
+Review `Pootu-2.0.0.apk` on your Vivo V40. Do not merge `development/android-v2` into `main` or publish a GitHub release/tag until you approve.

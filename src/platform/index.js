@@ -1,9 +1,10 @@
 /**
  * Platform adapter selector.
- * Future Android support can add a Capacitor adapter here without touching src/core/ or src/vault/.
+ * Routes Windows Desktop (Electron), Android (Capacitor 7), or Browser Fallback.
  */
 
 import { createElectronAdapter } from './electronAdapter.js';
+import { createCapacitorAdapter, isCapacitorNativeAndroid } from './capacitorAdapter.js';
 import { createWebFallbackAdapter } from './webFallbackAdapter.js';
 
 let cachedAdapter = null;
@@ -15,6 +16,8 @@ export function getPlatformAdapter() {
   if (cachedAdapter) return cachedAdapter;
   if (typeof window !== 'undefined' && window.pootuAPI) {
     cachedAdapter = createElectronAdapter(window.pootuAPI);
+  } else if (isCapacitorNativeAndroid()) {
+    cachedAdapter = createCapacitorAdapter();
   } else {
     cachedAdapter = createWebFallbackAdapter();
   }

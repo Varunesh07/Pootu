@@ -1,15 +1,26 @@
 import React, { useState } from 'react';
 import { evaluatePasswordStrength, LIMITS } from '../../core/validation.js';
+import { getSafeErrorMessage } from '../../core/errors.js';
 import { useSession } from '../../app/SessionContext.jsx';
 import { BrandMark } from '../../components/BrandMark.jsx';
+import { pickAndInspectBackupFile } from '../backup/backupService.js';
+import { RestoreConfirmDialog } from '../backup/RestoreConfirmDialog.jsx';
 
 export function CreateVaultView() {
-  const { createVault, busy, preferences, toggleTheme } = useSession();
+  const {
+    platform,
+    createVault,
+    busy,
+    preferences,
+    toggleTheme,
+    withDialogLockSuppression,
+  } = useSession();
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   const [error, setError] = useState('');
+  const [restoreState, setRestoreState] = useState(null);
 
   const strength = evaluatePasswordStrength(password);
 
@@ -37,6 +48,21 @@ export function CreateVaultView() {
     setConfirmation('');
   }
 
+  async function handleImportExisting() {
+    setError('');
+    try {
+      const picked = await withDialogLockSuppression(() => pickAndInspectBackupFile(platform));
+      if (picked?.canceled) return;
+      setRestoreState({
+        fileName: picked.name,
+        candidateBytes: picked.bytes,
+        envelopeInfo: picked.envelopeInfo,
+      });
+    } catch (err) {
+      setError(getSafeErrorMessage(err));
+    }
+  }
+
   return (
     <div className="auth-shell">
       <header className="auth-topbar">
@@ -58,7 +84,7 @@ export function CreateVaultView() {
         <div className="auth-card">
           <h1>Create your vault</h1>
           <p className="auth-subtitle">
-            All secrets are encrypted locally with Argon2id and XChaCha20-Poly1305. Nothing leaves your computer.
+            All secrets are encrypted locally with Argon2id and XChaCha20-Poly1305. Nothing leaves your device.
           </p>
 
           <div className="alert alert-warning" style={{ marginBottom: 16 }}>
@@ -77,7 +103,7 @@ export function CreateVaultView() {
                   className="input"
                   type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
-                  autoFocus
+                  autoFocus={!platform.isNativeMobile}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder={`At least ${LIMITS.MIN_PASSWORD_LENGTH} characters`}
@@ -148,11 +174,32 @@ export function CreateVaultView() {
             </button>
           </form>
 
+          <div className="auth-divider">
+            <span>or</span>
+          </div>
+
+          <button
+            type="button"
+            className="btn btn-full"
+            onClick={handleImportExisting}
+            disabled={busy}
+          >
+            Import existing backup (.pootu)
+          </button>
+
           <p className="auth-footer-note">
             Offline-only · Local encrypted storage · No telemetry
           </p>
         </div>
       </main>
+
+      <RestoreConfirmDialog
+        open={Boolean(restoreState)}
+        fileName={restoreState?.fileName}
+        candidateBytes={restoreState?.candidateBytes}
+        envelopeInfo={restoreState?.envelopeInfo}
+        onClose={() => setRestoreState(null)}
+      />
     </div>
   );
 }

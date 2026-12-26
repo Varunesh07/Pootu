@@ -1,0 +1,16 @@
+{
+  "appId": "com.pootu.vault",
+  "appName": "Pootu",
+  "webDir": "dist",
+  "android": {
+    "backgroundColor": "#111417",
+    "allowMixedContent": false,
+    "captureInput": false,
+    "webContentsDebuggingEnabled": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}
