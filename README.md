@@ -1,10 +1,10 @@
 # Pootu (பூட்டு)
 
-A lightweight, **personal, offline-first** password and developer secrets vault for **Windows** (v1.0 portable `x64` `.exe`).
+A lightweight, **personal, offline-first** password and developer secrets vault for **Windows (`v1.0.0` portable `.exe`)** and **Android (`v2.0.0` signed `.apk`)**.
 
 - **No backend, cloud sync, database server, user accounts, telemetry, or AI.**
 - **Local encrypted storage only:** single versioned `.pootu` binary file encrypted with **Argon2id** (`@noble/hashes`, ES module Web Worker, default `32 MiB, t=3, p=1`) + **XChaCha20-Poly1305** (`@noble/ciphers`, AAD-authenticated header).
-- **Android support** is deferred to a future release (the historical Phase 0 spike is preserved under `spikes/phase0/`).
+- **Android v2.0.0** adds native `BiometricPrompt` (`BIOMETRIC_STRONG`) + `AndroidKeyStore`, `FLAG_SECURE`, `EXTRA_IS_SENSITIVE`, SAF file picker/share, and responsive mobile UI while sharing the exact `.pootu` format with Windows v1.0.0.
 
 > **Security disclaimer:** Pootu is a personal offline tool and is **not** an independently security-audited password manager. Local-only encryption cannot protect against malware on an unlocked device. Always keep independent encrypted backups of important credentials.
 
@@ -98,9 +98,23 @@ powershell -ExecutionPolicy Bypass -File scripts/build-win.ps1
 
 ---
 
+## Android v2.0.0 (Signed Release APK)
+
+- **Artifact:** `release/Pootu-2.0.0.apk` (**3.27 MB**, `com.pootu.vault`, `versionName="2.0.0"`, `versionCode=2`, Android 7.0+ / API 24–35, verified on Vivo V40 Android 16)
+- **SHA-256:** `CE2337C58575A5DCDECA3FC0EA0BFC7AA50120E98508DC936EB46C6F614C4236`
+- **Install:** `adb install release/Pootu-2.0.0.apk` or copy to phone and allow *Install unknown apps*.
+- **Rebuild:**
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1 -BuildType release
+  ```
+- **Keystore safety:** Store your release keystore (e.g., `D:\Keys\pootu-release.jks`) outside Git and keep a backup — future Android updates must be signed with the exact same key.
+- **Cross-device sync:** Manual `.pootu` export/restore only (explicit replacement, not a merge). Transfer whichever device you edited last; never share plaintext `.env` exports over messaging apps.
+
+---
+
 ## Deferred / Future Roadmap
 
-- **Android app** (Capacitor 7, Vivo V40 testing, `FLAG_SECURE`, `EXTRA_IS_SENSITIVE`, release keystore APK) — historical Phase 0 spike preserved under `spikes/phase0/`, clean adapter boundary ready in `src/platform/`.
-- Master-password change UI (to change today, create a new vault).
-- Automatic clipboard clearing (manual **Clear clipboard** button retained to avoid overwriting newer clipboard contents).
-- Cloud/LAN sync, accounts, telemetry, browser extensions, autofill, SSH agent integration.
+- Vault merge (combining edits made independently on Windows & Android)
+- Master-password change UI (to change today, create a new vault)
+- Automatic background clipboard clearing (manual **Clear clipboard** button retained)
+- Cloud/LAN sync, accounts, telemetry, browser extensions, autofill, SSH agent integration
