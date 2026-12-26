@@ -1,120 +1,186 @@
-# Pootu (பூட்டு)
+<p align="center">
+  <img src="./build/icon.png" alt="Pootu icon" width="84" height="84" />
+</p>
 
-A lightweight, **personal, offline-first** password and developer secrets vault for **Windows (`v1.0.0` portable `.exe`)** and **Android (`v2.0.0` signed `.apk`)**.
+<h1 align="center">Pootu (பூட்டு)</h1>
 
-- **No backend, cloud sync, database server, user accounts, telemetry, or AI.**
-- **Local encrypted storage only:** single versioned `.pootu` binary file encrypted with **Argon2id** (`@noble/hashes`, ES module Web Worker, default `32 MiB, t=3, p=1`) + **XChaCha20-Poly1305** (`@noble/ciphers`, AAD-authenticated header).
-- **Android v2.0.0** adds native `BiometricPrompt` (`BIOMETRIC_STRONG`) + `AndroidKeyStore`, `FLAG_SECURE`, `EXTRA_IS_SENSITIVE`, SAF file picker/share, and responsive mobile UI while sharing the exact `.pootu` format with Windows v1.0.0.
+<p align="center">
+  <strong>Personal, offline-first password &amp; developer secrets vault for Windows and Android.</strong><br/>
+  Zero cloud. Zero accounts. Zero telemetry. One encrypted <code>.pootu</code> file you own.
+</p>
 
-> **Security disclaimer:** Pootu is a personal offline tool and is **not** an independently security-audited password manager. Local-only encryption cannot protect against malware on an unlocked device. Always keep independent encrypted backups of important credentials.
-
----
-
-## Features (v1.0)
-
-- **F01 Vault auth:** Create and unlock with a master password, password strength guidance, irreversible-loss warning, and lock on restart.
-- **F02–F06 Entry types:**
-  - Website credentials (`login`: URL, username, password, notes)
-  - API keys (`apiKey`: provider, key, notes)
-  - Environment files (`environment`: project collection, environment label, verbatim `.env` import/export preserving CRLF/LF, UTF-8 BOM, comments, quotes, multiline values, Unicode, `$`, `=`; mandatory plaintext Git-commit warning before export)
-  - Database credentials (`database`: engine, host, port, database, username, password, connection URI — all optional except title)
-  - Secure notes (`secureNote`: recovery codes, SSH key text, arbitrary sensitive text)
-- **F07 Project collections:** Create, rename, and delete with explicit confirmation defaulting to **Move entries to Uncategorized**.
-- **F08 Search:** Unlocked-only in-memory search matching titles, API key providers, and collection names (never indexes secret values).
-- **F09 Password generator:** CSPRNG (`crypto.getRandomValues`) with rejection sampling, length 8–128, toggleable character groups, at least one character per enabled group.
-- **F10 Locking:** Manual lock (`Ctrl+L`), configurable inactivity auto-lock (default **5 minutes**, suppressed while native Open/Save dialogs are open), lock on restart, and manual **Clear clipboard** button.
-- **F11 Backup & restore:** Portable encrypted `.pootu` export (`pootu-backup-YYYYMMDD-r<rev>.pootu`) and explicit-replacement restore with password verification, tamper/KDF-bounds rejection, `vaultId` + `revision` + `updatedAt` comparison, different-vault / older-revision warnings, and optional pre-replacement backup.
+<p align="center">
+  <a href="https://github.com/Varunesh07/Pootu/releases/download/v2.0.0/Pootu-1.0.0-Portable.exe"><strong>⬇ Download for Windows (v1.0.0 Portable .exe)</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Varunesh07/Pootu/releases/download/v2.0.0/Pootu-2.0.0.apk"><strong>⬇ Download for Android (v2.0.0 Signed .apk)</strong></a>
+  &nbsp;·&nbsp;
+  <a href="https://github.com/Varunesh07/Pootu/releases/latest"><strong>Latest Release</strong></a>
+</p>
 
 ---
 
-## Running the Portable Executable (Windows x64)
+Managing `.env` files, API keys, database connection URIs, recovery codes, and website logins scattered across projects and devices is messy — and risky. **Pootu** (*"lock"* in Tamil) keeps everything in one lightweight, local encrypted vault with **no backend server, no subscription, no user accounts, and no internet requirement**.
 
-1. Obtain `release/Pootu-1.0.0-Portable.exe` (88.52 MB).
-2. Verify its SHA-256 checksum in PowerShell:
+> **Honest security note:** Pootu is a personal-use offline tool built with standard audited cryptographic primitives (`@noble/hashes` + `@noble/ciphers`), **not** an independently security-audited enterprise password manager. Keep independent encrypted backups of important credentials.
+
+---
+
+## Downloads (`v2.0.0` Combined Release)
+
+This release bundles both platform applications sharing the exact same `.pootu` v1 vault format:
+
+| Platform | File | Size | SHA-256 |
+|---|---|---:|---|
+| **Windows 10/11 (`x64`)** | [`Pootu-1.0.0-Portable.exe`](https://github.com/Varunesh07/Pootu/releases/download/v2.0.0/Pootu-1.0.0-Portable.exe) | `88.52 MB` | `A345BECAEB8A610EE6BA37DFB2F880C97CA1C91FD7B50AF1170E8DEB340FD9D7` |
+| **Android 7.0+ (`API 24+`)** | [`Pootu-2.0.0.apk`](https://github.com/Varunesh07/Pootu/releases/download/v2.0.0/Pootu-2.0.0.apk) | `3.27 MB` | `CE2337C58575A5DCDECA3FC0EA0BFC7AA50120E98508DC936EB46C6F614C4236` |
+| **Checksums** | [`SHA256SUMS.txt`](https://github.com/Varunesh07/Pootu/releases/download/v2.0.0/SHA256SUMS.txt) | — | Full release checksum list |
+
+View all downloads and release notes on the **[Latest Release page](https://github.com/Varunesh07/Pootu/releases/latest)**.
+
+---
+
+## Screenshots
+
+### Windows Desktop
+
+| Main Workspace (Light) | Revealed `.env` File (Dark) |
+|---|---|
+| ![Windows workspace light](docs/reports/screenshots/02_workspace_light.png) | ![Windows env revealed dark](docs/reports/screenshots/03_env_revealed_dark.png) |
+
+| Password Generator | Settings & Encrypted Backups |
+|---|---|
+| ![Windows password generator](docs/reports/screenshots/04_generator_dark.png) | ![Windows settings](docs/reports/screenshots/05_settings_dark.png) |
+
+### Android Mobile
+
+| Entry List (`360px` Light) | `.env` Detail (`412px` Dark) | Settings & Fingerprint |
+|---|---|---|
+| ![Android list light](docs/reports/screenshots/android/mobile_02_list_360_light.png) | ![Android env detail dark](docs/reports/screenshots/android/mobile_04_env_detail_412_dark.png) | ![Android settings dark](docs/reports/screenshots/android/mobile_06_settings_412_dark.png) |
+
+*(All screenshots use synthetic dummy data.)*
+
+---
+
+## Features
+
+- **Master-password encrypted vault:** Always launches locked; zero secrets rendered while locked; strength indicator and irreversible-loss warning during setup.
+- **5 credential types:**
+  - **Website Logins:** URL, username, password, notes
+  - **API Keys:** provider, secret key, notes
+  - **Environment Files (`.env`):** grouped by project collection & environment label; verbatim import/export preserving comments, ordering, quotes, CRLF/LF, UTF-8 BOM, multiline values, `$`, `=`, and Unicode — with a mandatory **plaintext Git-commit warning** before export
+  - **Database Credentials:** engine, host, port, database, username, password, connection URI (all optional except title)
+  - **Secure Notes:** recovery codes, SSH key text, arbitrary sensitive text
+- **Project collections:** Create, rename, and delete with safe confirmation defaulting to **Move entries to Uncategorized** (vs deleting entries).
+- **Unlocked-only search & filtering:** In-memory search matching titles, API key providers, and collection names — never indexes secret values.
+- **CSPRNG password generator:** Uses `crypto.getRandomValues` with rejection sampling (zero modulo bias), length 8–128, toggleable character groups.
+- **Locking & privacy:** Manual lock (`Ctrl+L` on Windows), configurable inactivity auto-lock (default **5 minutes**, suppressed while native file/biometric dialogs are open), lock on restart, Android background auto-lock, masked fields by default (reveal resets when switching entries), and manual **Clear clipboard** button.
+- **Portable encrypted backup & restore:** Export `.pootu` backups and restore with password verification, tamper/KDF-bounds rejection, `vaultId` + `revision` + `updatedAt` comparison, different-vault / older-revision warnings, and optional pre-replacement backup.
+- **Light & dark themes:** Clean system typography with zero external font or CDN requests.
+
+### Android-Specific Highlights (`v2.0.0`)
+
+- **Native fingerprint unlock:** AndroidX `BiometricPrompt` (`BIOMETRIC_STRONG` Class 3 fingerprint) backed by a non-exportable `AndroidKeyStore` AES-256-GCM key (`CryptoObject`, `setInvalidatedByBiometricEnrollment(true)`).
+- **Master-password fallback:** Mandatory master password on initial setup; clean fallback on cancel, lockout, or enrollment change; automatically resets when restoring a different vault.
+- **Screen & clipboard protection:** `FLAG_SECURE` blocks screenshots and hides Recent Apps thumbnails; copied secrets set `EXTRA_IS_SENSITIVE` to mask keyboard clipboard previews.
+- **Offline & minimal permissions:** Zero `INTERNET` permission, zero broad storage permissions (uses Android Storage Access Framework & scoped `FileProvider`), `android:allowBackup="false"`, tested on Vivo V40 (Android 16).
+
+---
+
+## Installation
+
+### Windows (`Pootu-1.0.0-Portable.exe`)
+
+1. Download [`Pootu-1.0.0-Portable.exe`](https://github.com/Varunesh07/Pootu/releases/download/v2.0.0/Pootu-1.0.0-Portable.exe) — **no installer required**.
+2. Optionally verify the checksum in PowerShell:
    ```powershell
    Get-FileHash .\Pootu-1.0.0-Portable.exe -Algorithm SHA256
    ```
-   Expected v1.0.0 hash:
-   ```text
-   A345BECAEB8A610EE6BA37DFB2F880C97CA1C91FD7B50AF1170E8DEB340FD9D7
-   ```
-3. Launch the `.exe` from any folder (you do **not** need the source repository or Node.js installed).
+3. Run the executable from any folder.
+   - **SmartScreen note:** This personal release is **unsigned**. Windows Defender SmartScreen may display an *"Unknown publisher"* warning on first launch. Verify the SHA-256 hash above before clicking **More info → Run anyway**.
+   - **Vault location:** Encrypted data persists in `%APPDATA%\Pootu\vault.pootu` (+ auto-rotated `vault.prev.pootu`), never beside the portable `.exe`.
 
-> **Windows SmartScreen note:** v1.0 portable builds are unsigned (`win.signExecutable: false`). Windows SmartScreen may display an *"Unknown publisher"* warning on first launch — verify the SHA-256 checksum above before choosing **More info → Run anyway**.
+### Android (`Pootu-2.0.0.apk`)
 
----
-
-## Storage, Backup & Recovery (Windows)
-
-Pootu stores encrypted vault files strictly inside Electron's `userData` directory:
-
-```text
-%APPDATA%\Pootu\vault.pootu
-%APPDATA%\Pootu\vault.prev.pootu   (previous valid revision retained on every write)
-%APPDATA%\Pootu\preferences.json   (non-secret theme & auto-lock interval only)
-```
-
-It **never** stores vault files next to the portable `.exe` (because portable executables unpack into a temporary directory under `%TEMP%` on every launch).
-
-### Backup & Recovery Procedure
-
-- **Regular backup:** Inside Pootu, open **Settings → Encrypted Backup & Restore → Export encrypted backup (.pootu)** and store copies in an independent location (e.g., encrypted USB drive / secondary backup storage).
-- **Restore from backup:** Open **Settings → Restore from backup (.pootu)**, enter the backup's master password, review the `Vault ID`, `revision`, and `Last updated` comparison, keep **"Export a backup of my current vault first"** checked, and confirm replacement.
-- **Recover from corrupt `vault.pootu`:** Because every save writes `vault.tmp` → `fsync` → read-back verify → copies the prior valid file to `vault.prev.pootu` → `rename`, you can restore `vault.prev.pootu` by copying it to a safe backup name (ending in `.pootu`), replacing the damaged `vault.pootu` only after preserving a copy of it, and unlocking normally.
+1. Download [`Pootu-2.0.0.apk`](https://github.com/Varunesh07/Pootu/releases/download/v2.0.0/Pootu-2.0.0.apk) on your Android 7.0+ (`API 24+`) device.
+2. Open the `.apk` file. If Android prompts, allow **Install unknown apps** for your browser or file manager, then tap **Install**.
+   - The APK is signed with a persistent local release key (`RSA 4096-bit`, APK Signature Scheme v2). Certificate SHA-256: `5ad28808889debfd9bef16e061685cca808e226563b985450af9d51e4a29fbbc`.
+3. Vault data is stored in app-private storage (`files/pootu/vault.pootu`) and excluded from Android cloud backups.
 
 ---
 
-## Development & Rebuilding from Source
+## Cross-Device Backup Compatibility (No Auto-Sync)
 
-Requires Node.js 22+ and npm 10+ (zero MSVC, Rust, or Android SDK needed for Windows v1.0):
+Pootu **does not automatically synchronize or merge** vaults across devices. Both Windows and Android share the exact same **`.pootu` v1** encrypted binary format, so you can transfer backups manually whenever needed:
+
+1. On the device you edited **last**, open **Settings → Export encrypted backup (.pootu)**.
+2. Transfer the `.pootu` file via USB cable, Quick Share, or another file-transfer method (biometric unlock keys are device-specific and are **never** included inside `.pootu` files).
+3. On the other device, open **Settings → Restore from backup (.pootu)**, enter the master password, review the `Vault ID`, `revision`, and `Last updated` comparison, and confirm replacement.
+
+> **Never** send exported `.env` files over chat/messaging apps — `.env` exports are **unencrypted plaintext**.
+
+---
+
+## Offline-First Architecture & Encryption
+
+- **Envelope format (`.pootu` v1):** Magic `POOTU` + version `0x01` + header length (uint32 LE) + UTF-8 JSON header (`argon2id`, `m`, `t`, `p`, 16-byte `saltB64`, `xchacha20-poly1305`, 24-byte `nonceB64`) + `XChaCha20-Poly1305` ciphertext & 16-byte authentication tag (entire header prefix authenticated as AAD).
+- **Default Argon2id params:** `m = 32768` KiB (`32 MiB`), `t = 3`, `p = 1` running inside an ES module Web Worker so the UI stays responsive.
+- **Safe atomic writes:** `vault.tmp` → write/`fsync` → read-back byte equality verify → copy existing `vault.pootu` to `vault.prev.pootu` → `rename`.
+- **Validated bounds on import:** Rejects files > `16 MiB`, bad magic/version, corrupt headers, or KDF parameters outside safe bounds before allocating Argon2id memory.
+- **Electron isolation:** `contextIsolation: true`, `nodeIntegration: false`, `sandbox: true`, minimal `contextBridge` API, strict CSP (`connect-src 'none'`).
+
+---
+
+## Technology Stack
+
+- **Shared UI & core logic:** React `19.3.1`, JavaScript (`.js`/`.jsx`), Vite `6.4.6`, Vitest `3.2.7`
+- **Cryptography:** `@noble/hashes` `2.5.1` (Argon2id), `@noble/ciphers` `2.5.0` (XChaCha20-Poly1305 & CSPRNG)
+- **Windows shell:** Electron `37.10.3`, `electron-builder` `26.18.0` (`portable x64`)
+- **Android shell:** Capacitor `7` (`@capacitor/core` `7.6.11`, `@capacitor/app`, `@capacitor/filesystem`), minimal native Java plugins (`PootuBiometricPlugin`, `PootuFilesPlugin`, `PootuClipboardPlugin`)
+
+---
+
+## Building from Source
+
+### Prerequisites
+- Node.js `22+` and npm `10+`
+- For Android builds only: Temurin JDK `21` and Android SDK (`platforms;android-35`, `build-tools;35.0.0`)
 
 ```powershell
-# Fresh install from committed lockfile
+# Install dependencies & run automated checks (17 files / 53 tests)
 npm ci
-
-# Run Vitest unit & integration suite (12 files, 36 tests)
 npm test
-
-# Build Vite production bundle (includes ES module Argon2id worker)
 npm run build
 
-# Run locally in Electron
+# Run Windows app locally in Electron
 npm run electron:dev
 
-# Package Windows portable x64 EXE (uses D:\Caches\{npm,electron,electron-builder})
+# Package Windows portable x64 EXE
 powershell -ExecutionPolicy Bypass -File scripts/build-win.ps1
+
+# Build Android debug or signed release APK (requires JDK 21 + Android SDK;
+# release signing reads gitignored android/signing.properties or env vars)
+powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1 -BuildType debug
+powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1 -BuildType release
 ```
 
 ---
 
-## Keyboard Shortcuts
+## Keyboard Shortcuts (Windows)
 
 | Shortcut | Action |
 |---|---|
 | `Ctrl+F` | Focus search bar |
 | `Ctrl+L` | Lock vault immediately |
-| `Esc` | Close open dialog/menu or cancel editor (with unsaved-changes confirmation) |
+| `Esc` | Close modal/menu or cancel editor (with unsaved-changes confirmation) |
 | `Enter` | Submit Unlock / Create Vault forms |
 
 ---
 
-## Android v2.0.0 (Signed Release APK)
+## Known Limitations
 
-- **Artifact:** `release/Pootu-2.0.0.apk` (**3.27 MB**, `com.pootu.vault`, `versionName="2.0.0"`, `versionCode=2`, Android 7.0+ / API 24–35, verified on Vivo V40 Android 16)
-- **SHA-256:** `CE2337C58575A5DCDECA3FC0EA0BFC7AA50120E98508DC936EB46C6F614C4236`
-- **Install:** `adb install release/Pootu-2.0.0.apk` or copy to phone and allow *Install unknown apps*.
-- **Rebuild:**
-  ```powershell
-  powershell -ExecutionPolicy Bypass -File scripts/build-android.ps1 -BuildType release
-  ```
-- **Keystore safety:** Store your release keystore (e.g., `D:\Keys\pootu-release.jks`) outside Git and keep a backup — future Android updates must be signed with the exact same key.
-- **Cross-device sync:** Manual `.pootu` export/restore only (explicit replacement, not a merge). Transfer whichever device you edited last; never share plaintext `.env` exports over messaging apps.
-
----
-
-## Deferred / Future Roadmap
-
-- Vault merge (combining edits made independently on Windows & Android)
-- Master-password change UI (to change today, create a new vault)
-- Automatic background clipboard clearing (manual **Clear clipboard** button retained)
-- Cloud/LAN sync, accounts, telemetry, browser extensions, autofill, SSH agent integration
+- Windows executable is **unsigned** (SmartScreen warning on first run).
+- **No automatic sync or vault merging** — manual single-authoritative-copy `.pootu` backup/restore only.
+- **No master-password change UI** yet (to change passwords, create a new vault).
+- **No automatic background clipboard clearing** (manual **Clear clipboard** button retained to avoid overwriting newer copied text).
+- Not independently security-audited; intended for personal offline use.
+- **No standalone `LICENSE` file** is currently in the repository root (`package.json` declares `"license": "MIT"`). See [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md) for bundled dependency licenses.
